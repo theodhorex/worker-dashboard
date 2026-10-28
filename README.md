@@ -427,7 +427,7 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 - [x] Claude Code's own token usage (PM session and subagents) in a dedicated tab, compared with the workers'
 - [x] English interface, switchable from the sidebar
 
-**One limitation worth naming.** The Claude tab counts tokens, not money, and not your plan's remaining allowance: Claude Code does not expose either in its transcripts. Likewise, remaining worker quota cannot be shown: neither `agy` nor `opencode` exposes it (checked: no command, flag or log line carries a remaining-quota number), so "Quota exhausted" is an inference from error messages, not a figure from the provider. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
+**One limitation worth naming.** The Claude tab counts tokens, not money, and not your plan's remaining allowance: Claude Code does not expose either in its transcripts. Remaining quota is shown for Claude Code and Antigravity (read from their `/usage` commands); opencode exposes none, so its "Rate limited" label is an inference from error messages. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
 
 ---
 
