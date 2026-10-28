@@ -71,7 +71,7 @@ AI workers are cheap to start and hard to account for.
 
 ### The Solution
 
-Worker Dashboard answers with six pieces, each doing a job the others cannot.
+Worker Dashboard answers with seven pieces, each doing a job the others cannot.
 
 **1. A run ledger**: the worker script appends one JSON line when a model starts, when it ends (status, tokens, duration, token breakdown) and when it hits a quota message. Appending a line cannot break the worker: the write is fail-safe and the dashboard only ever reads it.
 
@@ -83,13 +83,15 @@ Worker Dashboard answers with six pieces, each doing a job the others cannot.
 
 **5. A control panel for the chain**: reorder the models of each role by dragging, switch a model on or off for one role or for all of them, add any model the CLIs list, and see each model's status (Active, Ready, Quota exhausted, Not in CLI, Switched off) and usage next to it. The worker script reads the result at the start of the next task.
 
-**6. A server that sleeps**: no manual start, no process left running. It starts when you log in or when a worker writes to the ledger, and it exits after ten minutes with no open page and no running worker.
+**6. Claude's own tokens next to the workers'**: a Claude tab reads Claude Code's session transcripts and shows the PM session's and its subagents' tokens per day, model, project and session, with a bar comparing them to what the workers spent. That is how you see whether delegating work is actually moving tokens off Claude.
+
+**7. A server that sleeps**: no manual start, no process left running. It starts when you log in or when a worker writes to the ledger, and it exits after ten minutes with no open page and no running worker.
 
 ---
 
 ## Data Sources
 
-Three sources, merged into one list of runs. Where a run appears in two of them, the ledger wins.
+Three sources, merged into one list of worker runs. Where a run appears in two of them, the ledger wins. A fourth, separate source feeds the Claude tab: Claude Code's own session transcripts (see below).
 
 | | **Run ledger** | **Result folders** | **Archive notes** |
 |---|---|---|---|
@@ -98,6 +100,16 @@ Three sources, merged into one list of runs. Where a run appears in two of them,
 | **Gives you** | runs, live status, quota events, token breakdown, workspace folder | live tokens and steps (opencode), `chain.log` (fallbacks), `report.md` (files changed, summary) | history from before the ledger existed |
 | **Time precision** | to the second | file times | the day only; start time is estimated |
 | **Needed?** | yes, for live data and auto-start | optional, enriches runs | optional, history only |
+
+### The Claude tab's source
+
+| | **Claude Code transcripts** |
+|---|---|
+| **Where** | `~/.claude/projects/<project>/<session>.jsonl` and `<session>/subagents/*.jsonl` (`WD_CLAUDE` overrides the folder) |
+| **Written by** | Claude Code itself, one line per event |
+| **Gives you** | tokens per reply (input, cache written, cache read, output, thinking), model, time, project folder, session title |
+| **Not read** | message text: lines are matched as raw bytes and only the numbers are extracted |
+| **Counting rule** | one reply streams as several lines with the same message ID; it is counted once, keeping the last (complete) copy |
 
 ### Why each source earns its place
 
@@ -151,7 +163,7 @@ every 1 s (only while a page is connected)
 
 | Layer | Technology |
 |---|---|
-| Runtime | [Bun](https://bun.sh), one server file (`server.ts`, about 450 lines), no build step |
+| Runtime | [Bun](https://bun.sh), one server file (`server.ts`, about 400 lines), no build step |
 | Interface | One `index.html` with inline CSS and plain JavaScript, no framework |
 | Charts | Hand-drawn SVG (stacked bars, heatmap, timeline, sparklines), no chart library |
 | Realtime | Server-Sent Events (`/api/stream`), with polling as a fallback |
@@ -251,7 +263,7 @@ cd worker-dashboard
 ./run.sh 9000       # another port
 ```
 
-Open the address in a browser. Tabs also open directly: `#monitor` is `#pantau`, the Leaderboard is `#leaderboard`, the control panel is `#kelola` (the interface is in Indonesian, so the tab names in the address are too).
+Open the address in a browser. Tabs also open directly: `#pantau` is Monitor, `#leaderboard` is the Leaderboard, `#kelola` is Manage and `#claude` is the Claude tab (the route names stay in Indonesian whichever language the interface uses).
 
 ### Auto-start with systemd
 
