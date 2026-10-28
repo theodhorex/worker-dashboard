@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, statSync, existsSync, writeFileSync, renameS
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { claudeStr } from "./claude";
+import { limits, refreshLimits } from "./limits";
 import { wantsEn, translatePage, translateError } from "./lang";
 
 const HOME = homedir();
@@ -274,6 +275,24 @@ function refreshCatalog(force = false): Promise<void> {
   })().finally(() => { catalogBusy = null; }));
 }
 
+// Provider-level limit state. opencode shows no quota, so "limited" is inferred: its free models share one pool, and the
+// last quota event of ANY opencode model is newer than the last opencode success (and under 12 h old). Antigravity limits
+// come from the real /usage buckets (a group is limited when one of its buckets is at 0).
+const isAgyModel = (id: string) => /^(gemini|claude|gpt-oss)/.test(id);
+const agyGroup = (id: string) => (/^gemini-4-argon/.test(id) ? "Gemini 4 Argon" : /^gemini/.test(id) ? "Gemini Models" : "Claude and GPT models");
+function ocLimit(): { limited: boolean; since: number | null; lastOk: number | null } {
+  const v = data(), now = Date.now() / 1000;
+  const qAt = Math.max(0, ...(v.quotas as any[]).filter((q) => !isAgyModel(q.model)).map((q) => q.ts));
+  const ok = Math.max(0, ...(v.runs as Run[]).filter((r) => r.status === "SUCCESS" && !isAgyModel(r.model)).map((r) => r.end));
+  return { limited: qAt > ok && now - qAt < 12 * 3600, since: qAt || null, lastOk: ok || null };
+}
+function agyExhausted(id: string): number | null {
+  const now = Date.now();
+  const hit = (limits().agy?.buckets ?? []).filter((b) => b.group === agyGroup(id) && b.left < 0.01 && (!b.reset || Date.parse(b.reset) > now));
+  return hit.length ? Math.max(...hit.map((b) => (b.reset ? Date.parse(b.reset) / 1000 : 0))) : null;
+}
+const limitsStr = () => JSON.stringify({ ...limits(), oc: ocLimit() });
+
 function chainView() {
   const { cfg, rev } = readChain(), v = data(), now = v.now as number;
   const cat = catalog, rs = v.runs as Run[];
@@ -282,23 +301,26 @@ function chainView() {
   for (const m of cat?.agy ?? []) links.add(`agy:${m.id}`);
   for (const m of cat?.oc ?? []) links.add(`oc:${m}`);
   for (const r of rs) links.add(`${kindOf(r.model)}:${r.model}`);
-  const sonnetUntil = Number(read(SONNET_STATE).trim()) || 0, day7 = now - 7 * 86400, today = day(now);
+  const sonnetUntil = Number(read(SONNET_STATE).trim()) || 0, day7 = now - 7 * 86400, today = day(now), oc = ocLimit();
   const models: Record<string, any> = {};
   for (const link of links) {
     const [kind, ...rest] = link.split(":"), id = rest.join(":") || link;
     const mine = rs.filter((r) => r.model === id);
     const ok = mine.filter((r) => r.status === "SUCCESS");
     const qAt = Math.max(0, ...(v.quotas as any[]).filter((q) => q.model === id).map((q) => q.ts));
-    const until = id === "claude-sonnet-5-5-high" && sonnetUntil > now ? sonnetUntil : 0;
+    const agyReset = isAgyModel(id) ? agyExhausted(id) : null;
+    const until = id === "claude-sonnet-5-5-high" && sonnetUntil > now ? sonnetUntil : agyReset ?? 0;
     const lastOk = Math.max(0, ...ok.map((r) => r.end));
     const inCat = kind === "oc" ? cat?.oc.includes(id) : kind === "agy" ? cat?.agy.some((m) => m.id === id) : true;
     const known = kind === "oc" ? !!cat?.oc.length : kind === "agy" ? !!cat?.agy.length : false;
     const used = Object.entries<any[]>(cfg.roles).filter(([, l]) => l.some((x) => x.link === link)).map(([r]) => r);
-    const quota = until > 0 || (qAt > lastOk && now - qAt < 12 * 3600);
+    const ocHit = !isAgyModel(id) && oc.limited;
+    const agyReal = isAgyModel(id) && !!limits().agy?.buckets.length; // real /usage numbers beat the ledger guess
+    const quota = until > 0 || ocHit || (!agyReal && qAt > lastOk && now - qAt < 12 * 3600);
     models[link] = {
       link, kind, id, label: cat?.agy.find((m) => m.id === id)?.label ?? "", inCatalog: inCat ?? false,
       state: known && !inCat ? "missing" : quota ? "quota" : lastOk && now - lastOk < 7 * 86400 ? "ok" : "ready",
-      busy: (v.live as any[]).filter((l) => l.model === id).length, quotaAt: qAt || null, until: until || null, lastOk: lastOk || null,
+      busy: (v.live as any[]).filter((l) => l.model === id).length, quotaAt: (ocHit ? oc.since : qAt) || null, until: until || null, lastOk: lastOk || null,
       runs: mine.length, okRuns: ok.length, tokens: mine.reduce((a, r) => a + r.tokens, 0), work: mine.reduce((a, r) => a + (r.end - r.start), 0),
       tok7: mine.filter((r) => r.end >= day7).reduce((a, r) => a + r.tokens, 0), tokToday: mine.filter((r) => day(r.end) === today).reduce((a, r) => a + r.tokens, 0),
       last: Math.max(0, ...mine.map((r) => r.end)) || null, roles: used,
@@ -339,7 +361,7 @@ const sse = (ev: string, d: string) => enc.encode(`event: ${ev}\ndata: ${d}\n\n`
 const runsStr = () => { const { runs, quotas } = base(); return JSON.stringify({ runs, quotas }); }; // changes only when runs finish
 const liveStr = () => JSON.stringify(data().live); // small; changes as live workers progress
 const chainStr = () => { const { now, ...c } = chainView() as any; return JSON.stringify(c); };
-let lastRuns = "", lastLive = "", lastChain = "", lastClaude = "";
+let lastRuns = "", lastLive = "", lastChain = "", lastClaude = "", lastLimits = "";
 function push(b: Uint8Array) { for (const c of clients) { try { c.enqueue(b); } catch { clients.delete(c); } } }
 setInterval(() => {
   if (!clients.size) return;
@@ -348,12 +370,14 @@ setInterval(() => {
   const l = liveStr(); if (l !== lastLive) { lastLive = l; push(sse("live", l)); }
   const c = chainStr(); if (c !== lastChain) { lastChain = c; push(sse("chain", c)); }
   const k = claudeStr(); if (k !== lastClaude) { lastClaude = k; push(sse("claude", k)); }
+  void refreshLimits(); // self-throttled (every 2 min), only while a page is open
+  const q = limitsStr(); if (q !== lastLimits) { lastLimits = q; push(sse("limits", q)); }
 }, 1000);
 setInterval(() => push(enc.encode(": ping\n\n")), 10_000);
 function stream(): Response {
   let ctl: Ctl;
   const body = new ReadableStream<Uint8Array>({
-    start(c) { ctl = c; clients.add(c); lastRuns = runsStr(); lastLive = liveStr(); lastChain = chainStr(); lastClaude = claudeStr(); c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); c.enqueue(sse("claude", lastClaude)); },
+    start(c) { ctl = c; clients.add(c); lastRuns = runsStr(); lastLive = liveStr(); lastChain = chainStr(); lastClaude = claudeStr(); lastLimits = limitsStr(); void refreshLimits(); c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); c.enqueue(sse("claude", lastClaude)); c.enqueue(sse("limits", lastLimits)); },
     cancel() { clients.delete(ctl); },
   });
   return new Response(body, { headers: { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" } });
@@ -378,6 +402,7 @@ Bun.serve({
       return json(chainView());
     }
     if (u.pathname === "/api/chain/catalog" && req.method === "POST") { await refreshCatalog(true); return json(chainView()); }
+    if (u.pathname === "/api/limits") { if (u.searchParams.get("refresh")) await refreshLimits(true); return new Response(limitsStr(), { headers: { "content-type": "application/json" } }); }
     if (u.pathname === "/api/claude") return new Response(claudeStr(), { headers: { "content-type": "application/json" } });
     if (u.pathname === "/api/data") return json(data());
     if (u.pathname === "/api/run") return json(detail(u.searchParams.get("id") ?? ""));

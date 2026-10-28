@@ -77,6 +77,10 @@ body[data-tab=kelola] header,body[data-tab=claude] header{display:none}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 8px;white-space:nowrap}
 .st i{width:7px;height:7px;border-radius:50%;background:var(--mut)}.st.ok i{background:var(--ok)}.st.bad i{background:var(--bad)}.st.warn i{background:var(--warn)}.st.ready i{background:var(--acc)}
 .st i.pulse{background:var(--ok);animation:p 1.3s infinite}
+.lim{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.lim .pv{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.lim .pv h3{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:8px}.lim .br{margin:8px 0}.lim .br .t{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.lim .trk{height:7px;border-radius:99px;background:var(--hi);overflow:hidden;margin-top:3px}.lim .trk b{display:block;height:100%;background:var(--ok)}.lim .trk b.w{background:var(--warn)}.lim .trk b.x{background:var(--bad)}
+.lim .gn{font-size:11px;color:var(--mut)}.lim .gh{font-size:11px;font-weight:600;color:var(--mut);margin-top:8px}
 .eff{color:var(--mut);font-size:12px;margin-top:6px}.warnbox{color:var(--bad);font-size:12px;margin-top:4px}
 details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
 .tog{accent-color:var(--acc);width:15px;height:15px;cursor:pointer}
@@ -114,6 +118,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
 <main id="v-pantau">
 <h1 class="pgt">Pantau <span class="mut">token dan uptime worker</span></h1>
 <div class="grid kpis" id="kpi"></div>
+
+<div class="card" style="margin-bottom:12px"><h2>Kuota penyedia <span class="sp"></span><button class="btn sm" id="limref">Perbarui</button></h2><div class="lim" id="limits"></div></div>
 
 <div class="card" style="margin-bottom:12px"><h2>Sedang berjalan <span class="sp"></span></h2><div class="scroll" id="live"></div></div>
 
@@ -161,7 +167,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
   <div class="mut" style="margin-bottom:10px">Urutan = prioritas: model paling atas dicoba dulu, bila gagal lanjut ke bawahnya. Seret baris atau pakai ▲▼ untuk mengurutkan; centang untuk mengaktifkan di peran itu. Perubahan berlaku untuk <b>task berikutnya</b>; worker yang sedang jalan tidak berubah. Untuk auditor, <code>worker.sh</code> tetap memindahkan model penulis kode ke urutan terakhir.</div>
   <div class="roles" id="kroles"></div></div>
  <div class="card"><h2>Katalog model <span class="sp"></span><span id="kcat" class="mut"></span><select id="kshow"><option value="all">Semua</option><option value="chain">Hanya di rantai</option><option value="used">Pernah dipakai</option></select><button class="btn" id="kcatr">Segarkan katalog</button></h2>
-  <div class="mut" style="margin-bottom:8px">Saklar <b>Aktif</b> mematikan model di <b>semua</b> peran sekaligus (tanpa menghapusnya dari urutan). Status "Aktif" = ada run sukses dalam 7 hari; "Siap" = ada di CLI tapi belum ada run sukses baru; "Kuota habis" = terdeteksi batas kuota setelah run sukses terakhir (dugaan dari pesan error).</div>
+  <div class="mut" style="margin-bottom:8px">Saklar <b>Aktif</b> mematikan model di <b>semua</b> peran sekaligus (tanpa menghapusnya dari urutan). Status "Aktif" = ada run sukses dalam 7 hari; "Siap" = ada di CLI tapi belum ada run sukses baru; "Sedang limit" = terdeteksi batas kuota setelah run sukses terakhir (dugaan dari pesan error).</div>
   <div class="scroll" id="kmodels"></div></div>
 </main>
 
@@ -250,7 +256,7 @@ function render(){
  $("#kpi").innerHTML=kp.map(([l,v,s,sp])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
  // live
  const lv=D.live.filter(liveOk);$("#livet").textContent=lv.length+" aktif";$("#liveb .dot").className="dot"+(lv.length?" on":"");
- $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
+ $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
  // days chart
  const M=S.metric, val=d=>M==="tokens"?d.tok:M==="up"?(dayUp[d.k]||0):d.runs, fmt=M==="tokens"?fn:M==="up"?fd:nf.format.bind(nf);
  const models=[...new Set(rs.map(r=>r.model))];
@@ -356,11 +362,25 @@ let paused=false,es=null,rtOn=false,selSig="",rq=false,drawerId=null,drawerAt=0,
 async function load(){if(paused||document.hidden)return;try{D=await(await fetch("/api/data")).json();fillSelects();render()}catch{$("#upd").textContent="Gagal memuat data"}}
 // Realtime: server pushes "runs" (history), "live" (running workers) and "chain" (Kelola) over Server-Sent Events.
 function setRt(on){rtOn=on;const e=$("#rt");e.classList.toggle("on",on);e.querySelector(".lbl").textContent=on?"Realtime":paused?"Dijeda":"Terputus"}
+let LIM=null;
+const isAgy=id=>/^(gemini|claude|gpt-oss)/.test(id),agyGrp=id=>/^gemini-4-argon/.test(id)?"Gemini 4 Argon":/^gemini/.test(id)?"Gemini Models":"Claude and GPT models";
+function modelLimited(id){if(!LIM)return false;if(!isAgy(id))return !!LIM.oc?.limited;return(LIM.agy?.buckets||[]).some(b=>b.group===agyGrp(id)&&b.left<0.01&&(!b.reset||Date.parse(b.reset)>Date.now()))}
+function limTag(id){return modelLimited(id)?` <span class="st bad" data-tip="${isAgy(id)?"Kuota grup model ini habis":"opencode sedang limit (dari error worker terakhir)"}"><i></i>Sedang limit</span>`:""}
+function limBar(label,left,reset){const p=Math.max(0,Math.min(100,Math.round(left*100))),c=p<=0?"x":p<20?"w":"";return`<div class="br"><div class="t"><span>${esc(label)}</span><b class="${p<=0?"bad":p<20?"warn":""}">${p}% sisa</b></div><div class="trk"><b class="${c}" style="width:${p}%"></b></div>${reset?`<div class="gn">pulih ${esc(reset)}</div>`:""}</div>`}
+function renderLimits(){const el=$("#limits");if(!el)return;if(!LIM){el.innerHTML='<div class="empty">Memuat…</div>';return}
+ const iso=s=>s?ft(Date.parse(s)/1000):"",err=x=>x&&x.err?`<div class="gn bad">Gagal membaca: ${esc(x.err)}</div>`:"";
+ const cl=LIM.claude,cb=(cl?.buckets||[]).map(b=>limBar(b.name.replace("Current session","Sesi ini (5 jam)").replace("Current week (all models)","Minggu ini (semua model)").replace("Current week","Minggu ini"),1-b.used/100,b.reset)).join("");
+ const ag=LIM.agy,groups=[...new Set((ag?.buckets||[]).map(b=>b.group))],ab=groups.map(g=>`<div class="gh">${esc(g)}</div>`+ag.buckets.filter(b=>b.group===g).map(b=>limBar(b.window==="5h"?"5 jam":b.window==="weekly"?"Mingguan":b.name,b.left,iso(b.reset))).join("")).join("");
+ const oc=LIM.oc||{};
+ el.innerHTML=`<div class="pv"><h3>Claude Code</h3>${cb||'<div class="gn">Belum terbaca.</div>'}${err(cl)}<div class="gn" style="margin-top:8px">Dari <code>claude -p /usage</code> (tanpa token).</div></div>`
+ +`<div class="pv"><h3>Antigravity</h3>${ab||'<div class="gn">Belum terbaca.</div>'}${err(ag)}<div class="gn" style="margin-top:8px">Dari <code>agy -p /usage</code> (tanpa token).</div></div>`
+ +`<div class="pv"><h3>opencode ${oc.limited?'<span class="st bad"><i></i>Sedang limit</span>':'<span class="st ok"><i></i>Normal</span>'}</h3>${oc.limited?`<div class="gn">Error limit terakhir ${ft(oc.since)}. Status kembali normal saat ada run opencode yang sukses.</div>`:'<div class="gn">Tidak ada error limit sejak run opencode sukses terakhir.</div>'}<div class="gn" style="margin-top:8px">Sisa kuota tidak tersedia: opencode tidak membukanya. Status ini ditebak dari error worker.</div></div>`}
+$("#limref").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{LIM=await(await fetch("/api/limits?refresh=1")).json();renderLimits();scheduleRender()}catch{}b.disabled=false});
 function connect(){if(es||document.hidden||paused)return;es=new EventSource("/api/stream");
  es.onopen=()=>setRt(true);es.onerror=()=>setRt(false); // EventSource reconnects by itself
  es.addEventListener("runs",e=>{const d=JSON.parse(e.data);D.runs=d.runs;D.quotas=d.quotas;D.now=Date.now()/1000;fillSelects();scheduleRender()});
  es.addEventListener("live",e=>{D.live=JSON.parse(e.data);D.now=Date.now()/1000;scheduleRender()});
- es.addEventListener("chain",e=>applyChain(JSON.parse(e.data)));es.addEventListener("claude",e=>{CL=JSON.parse(e.data);if(document.body.dataset.tab==="claude")scheduleRender()})}
+ es.addEventListener("chain",e=>applyChain(JSON.parse(e.data)));es.addEventListener("limits",e=>{LIM=JSON.parse(e.data);renderLimits();scheduleRender()});es.addEventListener("claude",e=>{CL=JSON.parse(e.data);if(document.body.dataset.tab==="claude")scheduleRender()})}
 function disconnect(){if(es){es.close();es=null}setRt(false)}
 // keep horizontal scroll of tables while re-rendering
 function renderKeep(){const sc=[...document.querySelectorAll("#v-pantau .scroll")].map(e=>e.scrollLeft);render();document.querySelectorAll("#v-pantau .scroll").forEach((e,i)=>{if(sc[i])e.scrollLeft=sc[i]})}
@@ -384,13 +404,13 @@ const ft=t=>t?dk(t).slice(5)+" "+hm(t):"-";
 const norm=c=>JSON.stringify({r:c.roles,d:[...c.disabled].sort()});
 function stTip(m){return m.state==="ok"?T("Run sukses terakhir: "+ft(m.lastOk)):m.state==="quota"?T(m.until?"Kuota pulih sekitar "+ft(m.until):"Terakhir kena batas kuota: "+ft(m.quotaAt)):m.state==="missing"?T("Tidak muncul di daftar CLI (agy models / opencode models)","mungkin dihapus penyedia"):T("Ada di CLI, belum ada run sukses dalam 7 hari")}
 function stTag(m,off){if(off)return'<span class="st"><i></i>Dimatikan</span>';
- const t={ok:["ok","Aktif"],ready:["ready","Siap"],quota:["bad","Kuota habis"],missing:["warn","Tidak ada di CLI"]}[m.state]||["","?"];
+ const t={ok:["ok","Aktif"],ready:["ready","Siap"],quota:["bad","Sedang limit"],missing:["warn","Tidak ada di CLI"]}[m.state]||["","?"];
  return`<span class="st ${t[0]}" data-tip="${stTip(m)}"><i></i>${t[1]}</span>`+(m.busy?` <span class="st ok"><i class="pulse"></i>bekerja ×${m.busy}</span>`:"")}
 function renderKelola(){
  if(!CH){$("#kroles").innerHTML='<div class="empty">Memuat…</div>';return}
  const M=CH.models,off=new Set(draft.disabled),all=Object.values(M),inChain=new Set(Object.values(draft.roles).flat().map(x=>x.link));
  const sum=k=>all.reduce((a,m)=>a+(m[k]||0),0),cnt=f=>[...inChain].filter(f).length;
- $("#kkpi").innerHTML=[["Model di rantai",inChain.size,"unik di semua peran"],["Aktif / siap",cnt(l=>!off.has(l)&&["ok","ready"].includes(M[l]?.state)),"bisa dipakai sekarang"],["Kuota habis",cnt(l=>M[l]?.state==="quota"),"di rantai"],["Tidak ada di CLI",cnt(l=>M[l]?.state==="missing"),"di rantai"],["Sedang bekerja",sum("busy"),"worker aktif"],["Token hari ini",fn(sum("tokToday")),"semua model"],["Token 7 hari",fn(sum("tok7")),"semua model"],["Token total",fn(sum("tokens")),"sepanjang catatan"]]
+ $("#kkpi").innerHTML=[["Model di rantai",inChain.size,"unik di semua peran"],["Aktif / siap",cnt(l=>!off.has(l)&&["ok","ready"].includes(M[l]?.state)),"bisa dipakai sekarang"],["Sedang limit",cnt(l=>M[l]?.state==="quota"),"di rantai"],["Tidak ada di CLI",cnt(l=>M[l]?.state==="missing"),"di rantai"],["Sedang bekerja",sum("busy"),"worker aktif"],["Token hari ini",fn(sum("tokToday")),"semua model"],["Token 7 hari",fn(sum("tok7")),"semua model"],["Token total",fn(sum("tokens")),"sepanjang catatan"]]
   .map(([l,v,s])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
  $("#kroles").innerHTML=CH.roleNames.map(r=>{
   const list=draft.roles[r],eff=list.filter(x=>x.on&&!off.has(x.link)),inRole=new Set(list.map(x=>x.link));

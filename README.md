@@ -148,7 +148,7 @@ every 1 s (only while a page is connected)
 - **Claude Tab**: the token usage of Claude Code itself (the PM session and its subagents), read from its session transcripts: tokens today and over the range, output including thinking, cache reads, replies, sessions, subagent share, sessions active right now, a per-day chart by model, tables per model, project and session, and a bar comparing Claude's tokens with the workers' over the same range
 - **Leaderboard**: models or workspaces, over today, 7 days, 30 days or all time, with a podium, four boards and a full table that shows the rank in every column; click a row to open the Monitor filtered to it
 - **Model Chain Editor**: drag or use ▲▼ to reorder, tick to enable per role, a global switch per model, add from the CLI catalog or type `oc:<model>` / `agy:<model>`, with an "effective order" line under each role
-- **Model Status**: Active (a successful run in the last 7 days), Ready, Quota exhausted (a quota message after the last success), Not in CLI, Switched off, and "working ×N" while a model is in use
+- **Model Status**: Active (a successful run in the last 7 days), Ready, Rate limited (a quota message after the last success; opencode counts as one shared pool; Antigravity uses the real `/usage` numbers), Not in CLI, Switched off, and "working ×N" while a model is in use
 - **Model Catalog**: read from `agy models` and `opencode models`, cached ten minutes, with tokens (total, 7 days, today), runs, success rate, average tokens per run and last use for every model
 - **Safe Saves**: atomic writes, 20 versions kept in `chain.history/`, and a refusal to overwrite when the file changed somewhere else while you were editing
 - **Realtime Over SSE**: changes arrive about a second after they happen; the sidebar shows Realtime, Reconnecting or Paused
@@ -451,3 +451,6 @@ No license has been chosen yet. Until one is added, all rights are reserved.
 ---
 
 > A worker is only useful if you can see it work. Worker Dashboard shows you, and goes back to sleep when you stop looking.
+
+## Provider quota (Monitor tab)
+Remaining quota is read from the vendors' own CLIs, which answer locally and spend no tokens: `agy -p "/usage" --output-format json` (weekly + 5-hour buckets per model group) and `claude -p "/usage"` (session + weekly percent used). Refreshed every 2 minutes while a page is open, or on the Refresh button. opencode exposes no quota, so its state is inferred: after a limit error (`provider.free-limit` in the worker's raw output) every opencode model shows "Rate limited" until the next successful opencode run.
