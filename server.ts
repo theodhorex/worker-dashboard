@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, statSync, existsSync, writeFileSync, renameSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { wantsEn, translatePage, translateError } from "./lang";
 
 const HOME = homedir();
 const LEDGER = join(HOME, ".claude/worker-state/ledger.jsonl");
@@ -138,11 +139,20 @@ function streamTokens(path: string) {
   }
   return steps ? { in: i, out: o, think: t, cache: c, steps } : null;
 }
+// Antigravity (agy -p --output-format stream-json): every finished agent_response step carries its own usage
+function agyStreamTokens(path: string) {
+  let i = 0, o = 0, t = 0, c = 0, steps = 0;
+  for (const ln of read(path).split("\n")) {
+    if (!ln.includes('"DONE"') || !ln.includes('"usage"')) continue;
+    try { const u = JSON.parse(ln).step_update?.usage; if (u) { i += u.input_tokens ?? 0; o += u.output_tokens ?? 0; t += u.thinking_tokens ?? 0; c += u.cache_read_tokens ?? 0; steps++; } } catch {}
+  }
+  return steps ? { in: i, out: o, think: t, cache: c, steps } : null;
+}
 function liveInfo(l: any) {
   const out = { ...l, act: l.start as number, tok: null as any, hasReport: false };
   if (!l.workdir) return out;
   const b = join(l.workdir, ".agy/results", l.task);
-  for (const x of [".raw.json", ".err", ".report.md", ".models.log"]) {
+  for (const x of [".raw.json", ".stream.jsonl", ".err", ".report.md", ".models.log"]) {
     try {
       const t = statSync(b + x).mtimeMs / 1000;
       if (t < l.start - 1) continue; // leftover of an earlier link/run
@@ -156,6 +166,14 @@ function liveInfo(l: any) {
       let c = liveCache.get(rp);
       if (!c || (c.size !== s.size && Date.now() - c.at > 2000)) { c = { at: Date.now(), size: s.size, tok: streamTokens(rp) }; liveCache.set(rp, c); }
       out.tok = c.tok;
+    }
+  } catch {}
+  try {
+    const sp = `${b}.stream.jsonl`, s = statSync(sp);
+    if (s.mtimeMs / 1000 >= l.start - 1) {
+      let c = liveCache.get(sp);
+      if (!c || (c.size !== s.size && Date.now() - c.at > 2000)) { c = { at: Date.now(), size: s.size, tok: agyStreamTokens(sp) }; liveCache.set(sp, c); }
+      if (c.tok) out.tok = c.tok;
     }
   } catch {}
   return out;
@@ -345,14 +363,15 @@ Bun.serve({
   async fetch(req) {
     const u = new URL(req.url);
     lastActive = Date.now();
+    const en = wantsEn(req), T = (m: string) => (en ? translateError(m) : m);
     const bad = guard(req, u.host);
-    if (bad) return new Response(JSON.stringify({ error: bad }), { status: 403, headers: { "content-type": "application/json" } });
+    if (bad) return new Response(JSON.stringify({ error: T(bad) }), { status: 403, headers: { "content-type": "application/json" } });
     if (u.pathname === "/api/stream" && req.method === "GET") return stream();
     if (u.pathname === "/api/chain" && req.method === "GET") return json(chainView());
     if (u.pathname === "/api/chain" && req.method === "PUT") {
-      let b: any; try { b = await req.json(); } catch { return json({ error: "JSON rusak" }); }
-      const err = validateChain(b); if (err) return new Response(JSON.stringify({ error: err }), { status: 400, headers: { "content-type": "application/json" } });
-      if (b.rev !== undefined && b.rev !== readChain().rev) return new Response(JSON.stringify({ error: "Konfigurasi berubah di tempat lain. Muat ulang dulu." }), { status: 409, headers: { "content-type": "application/json" } });
+      let b: any; try { b = await req.json(); } catch { return json({ error: T("JSON rusak") }); }
+      const err = validateChain(b); if (err) return new Response(JSON.stringify({ error: T(err) }), { status: 400, headers: { "content-type": "application/json" } });
+      if (b.rev !== undefined && b.rev !== readChain().rev) return new Response(JSON.stringify({ error: T("Konfigurasi berubah di tempat lain. Muat ulang dulu.") }), { status: 409, headers: { "content-type": "application/json" } });
       writeChain(b); cache = null;
       return json(chainView());
     }
@@ -360,7 +379,7 @@ Bun.serve({
     if (u.pathname === "/api/data") return json(data());
     if (u.pathname === "/api/run") return json(detail(u.searchParams.get("id") ?? ""));
     if (u.pathname === "/api/export.csv") return new Response(csv(), { headers: { "content-type": "text/csv", "content-disposition": "attachment; filename=workers.csv" } });
-    if (u.pathname === "/" || u.pathname === "/index.html") return new Response(Bun.file(join(import.meta.dir, "index.html")), { headers: { "content-type": "text/html; charset=utf-8" } });
+    if (u.pathname === "/" || u.pathname === "/index.html") return new Response(en ? translatePage(await Bun.file(join(import.meta.dir, "index.html")).text()) : Bun.file(join(import.meta.dir, "index.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     return new Response("not found", { status: 404 });
   },
 });

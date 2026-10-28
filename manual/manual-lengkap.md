@@ -52,6 +52,9 @@ Indikator di sidebar menunjukkan status: **Realtime** (hijau), **Terputus** (mer
 - Filter dan pilihan metrik tersimpan di browser dan dipakai lagi saat halaman dibuka ulang.
 
 ## 4. Panel
+
+> **Bahasa.** Tombol `EN`/`ID` di sidebar mengganti antarmuka antara Indonesia dan Inggris (pilihan diingat lewat cookie `wdlang`). Manual ini memakai istilah Indonesia.
+
 ### Kartu ringkasan
 Token dan uptime hari ini, token dan uptime pada rentang (dengan rata-rata per hari), waktu kerja, jumlah run dan yang gagal, persen sukses, laju, durasi rata-rata (dan terlama), serta jumlah fallback. Sparkline di beberapa kartu menunjukkan tren per hari. Semua kartu ikut filter, kecuali kartu "hari ini" yang hanya ikut filter workspace dan model.
 

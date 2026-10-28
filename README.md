@@ -39,7 +39,7 @@ The project's notes live in this repository:
 | Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
 | Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px |
 
-The interface itself is in **Indonesian**; this README and the code comments are in English.
+The interface ships in **Indonesian** and **English** (switch with the `ID`/`EN` button in the sidebar; the choice is remembered). The manual is in Indonesian; this README and the code comments are in English.
 
 ---
 
@@ -407,12 +407,11 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 - [x] Sleeps after ten idle minutes and wakes through a systemd path unit
 - [x] Light and dark theme, collapsible sidebar, narrow-screen layout
 - [x] User manual and integration notes
-- [ ] Ledger writes from every worker script, not only the chain script
-- [ ] Live token counts for Antigravity runs (reported only at the end today)
-- [ ] Remaining quota per provider (the CLIs do not expose it)
-- [ ] English interface
+- [x] Ledger writes from every worker script: workers started directly through `opencode-worker.sh` or `agy-worker.sh` are recorded too
+- [x] Live token counts for Antigravity runs, read from the per-step usage of `agy`'s stream output
+- [x] English interface, switchable from the sidebar
 
-**One limitation worth naming.** The dashboard sees only the workers that write the ledger. A worker started straight from a CLI leaves no record, and "Quota exhausted" is an inference from error messages, not a number from the provider. Files changed is what a worker reports in its own report, not a `git diff`.
+**One limitation worth naming.** Remaining quota cannot be shown: neither `agy` nor `opencode` exposes it (checked: no command, flag or log line carries a remaining-quota number), so "Quota exhausted" is an inference from error messages, not a figure from the provider. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
 
 ---
 
@@ -422,7 +421,7 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 |---|---|
 | **Type** | Local developer tool |
 | **Runtime** | Bun, Linux |
-| **Interface language** | Indonesian |
+| **Interface language** | Indonesian and English |
 | **Status** | In daily use |
 | **Source** | [github.com/theodhorex/worker-dashboard](https://github.com/theodhorex/worker-dashboard) (private) |
 | **Author** | theodhorex |

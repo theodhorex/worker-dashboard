@@ -91,6 +91,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
  <div class="sp"></div>
  <div id="rt" class="rt" title="Koneksi realtime ke server"><i></i><span class="lbl">Terputus</span></div>
  <div class="side-foot"><span class="live-badge" id="liveb" title="Worker yang sedang berjalan"><span class="dot"></span><span id="livet" class="lbl">0 aktif</span></span>
+  <button class="btn sm" id="lang" title="Bahasa / Language">EN</button>
   <button class="btn sm" id="collapse" title="Ciutkan sidebar" aria-label="Ciutkan sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
 </aside>
 <div class="content"><div class="wrap">
@@ -149,7 +150,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
    <b>Token terpakai</b>: semua token yang dihabiskan, termasuk di run gagal (persen terbuang ditampilkan).<br>
    <b>Kontribusi</b>: jumlah tugas yang diselesaikan (run berstatus sukses; satu tugas hanya punya satu run sukses), dengan jumlah berkas yang dilaporkan diubah sebagai pelengkap dan peringkat pembeda bila seri.<br>
    <b>Juara umum</b>: skor gabungan keempat papan. Peringkat 1 di satu papan mendapat poin sebanyak jumlah peserta, peringkat berikutnya berkurang satu per satu, lalu semuanya dijumlahkan.<br>
-   Klik baris mana saja untuk membuka Pantau yang sudah difilter ke peserta itu. Token run Antigravity yang sedang berjalan belum diketahui sampai selesai.</div></details>
+   Klik baris mana saja untuk membuka Pantau yang sudah difilter ke peserta itu.</div></details>
 </main>
 
 <main id="v-kelola" hidden>
@@ -226,7 +227,7 @@ function render(){
  $("#kpi").innerHTML=kp.map(([l,v,s,sp])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
  // live
  const lv=D.live.filter(liveOk);$("#livet").textContent=lv.length+" aktif";$("#liveb .dot").className="dot"+(lv.length?" on":"");
- $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian (agy mencatat token saat selesai)")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
+ $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
  // days chart
  const M=S.metric, val=d=>M==="tokens"?d.tok:M==="up"?(dayUp[d.k]||0):d.runs, fmt=M==="tokens"?fn:M==="up"?fd:nf.format.bind(nf);
  const models=[...new Set(rs.map(r=>r.model))];
@@ -468,6 +469,7 @@ $("#v-leaderboard").addEventListener("click",e=>{
 });
 setInterval(()=>{if(document.body.dataset.tab==="kelola"&&!document.hidden&&!rtOn)loadChain()},5000);
 try{if(localStorage.getItem("wd-side")==="1")document.body.classList.add("collapsed")}catch{}
+$("#lang").onclick=()=>{try{document.cookie="wdlang="+(document.documentElement.lang==="en"?"id":"en")+";path=/;max-age=31536000;samesite=strict"}catch{}location.reload()};
 $("#collapse").onclick=()=>{const c=document.body.classList.toggle("collapsed");try{localStorage.setItem("wd-side",c?"1":"0")}catch{}};
 setTab(["kelola","leaderboard"].includes(location.hash.slice(1))?location.hash.slice(1):"pantau");
 </script></body></html>

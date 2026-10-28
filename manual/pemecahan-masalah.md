@@ -17,7 +17,7 @@
 | Urutan baru tidak terpakai | Worker yang sedang jalan memakai urutan lama, atau env `WK_CHAIN` menimpa | Berlaku di task berikutnya; cek baris `chain from chain.json` di `<task>.chain.log` |
 | Kembali ke urutan bawaan sendiri | `chain.json` hilang/rusak | Buka tab Kelola, atur ulang, Simpan; riwayat lama ada di `~/.claude/worker-state/chain.history/` |
 | Indikator sidebar "Terputus" | Server mati (idle) atau koneksi stream putus | Cukup tunggu; halaman menyambung ulang sendiri. Bila server mati, mulai worker atau jalankan `./run.sh` |
-| Kolom Token di "Sedang berjalan" bertanda "-" | Worker memakai model Antigravity (agy): token baru tercatat saat selesai | Wajar; kolom Aktivitas tetap berjalan |
+| Kolom Token di "Sedang berjalan" bertanda "-" | Worker baru mulai (belum ada langkah selesai), atau dijalankan sebelum skrip `agy-worker.sh` diperbarui ke keluaran stream | Tunggu langkah pertama selesai; kolom Aktivitas tetap berjalan |
 | Aktivitas merah "lalu" untuk worker yang sedang jalan | Tidak ada berkas hasil berubah lebih dari 10 menit | Cek worker; kemungkinan macet atau model sedang berpikir lama |
 | Halaman tampak membeku | Pembaruan dijeda (tombol ⏸) | Tekan ▶ |
 

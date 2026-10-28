@@ -3,7 +3,7 @@
 Dasbor tidak menjalankan worker; ia hanya membaca catatan yang ditinggalkan skrip worker.
 
 ## Ledger (`~/.claude/worker-state/ledger.jsonl`)
-Satu baris JSON per peristiwa, ditulis oleh `worker.sh` untuk tiap link rantai:
+Satu baris JSON per peristiwa, ditulis oleh `worker.sh` untuk tiap link rantai, dan oleh `opencode-worker.sh` / `agy-worker.sh` bila dijalankan langsung (tanpa `worker.sh`; `worker.sh` mengekspor `WK_VIA_CHAIN=1` agar tidak tercatat dua kali, pembungkusnya ada di `~/.claude/scripts/ledger-lib.sh`). `agy-worker.sh` memakai `--output-format stream-json` dan menyimpan `<task>.stream.jsonl` agar token live terbaca per langkah:
 ```
 {"ev":"start","run":"<pid>-<n>","ts":<epoch>,"project":"","task":"","model":"","role":"","slot":"","workdir":""}
 {"ev":"end","run":"<pid>-<n>","ts":<epoch>,"project":"","task":"","model":"","role":"","slot":"","workdir":"","status":"SUCCESS","tokens":0,"duration_s":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0}}
