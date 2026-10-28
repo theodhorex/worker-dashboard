@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, statSync, existsSync, writeFileSync, renameSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { claudeStr } from "./claude";
 import { wantsEn, translatePage, translateError } from "./lang";
 
 const HOME = homedir();
@@ -338,7 +339,7 @@ const sse = (ev: string, d: string) => enc.encode(`event: ${ev}\ndata: ${d}\n\n`
 const runsStr = () => { const { runs, quotas } = base(); return JSON.stringify({ runs, quotas }); }; // changes only when runs finish
 const liveStr = () => JSON.stringify(data().live); // small; changes as live workers progress
 const chainStr = () => { const { now, ...c } = chainView() as any; return JSON.stringify(c); };
-let lastRuns = "", lastLive = "", lastChain = "";
+let lastRuns = "", lastLive = "", lastChain = "", lastClaude = "";
 function push(b: Uint8Array) { for (const c of clients) { try { c.enqueue(b); } catch { clients.delete(c); } } }
 setInterval(() => {
   if (!clients.size) return;
@@ -346,12 +347,13 @@ setInterval(() => {
   const r = runsStr(); if (r !== lastRuns) { lastRuns = r; push(sse("runs", r)); }
   const l = liveStr(); if (l !== lastLive) { lastLive = l; push(sse("live", l)); }
   const c = chainStr(); if (c !== lastChain) { lastChain = c; push(sse("chain", c)); }
+  const k = claudeStr(); if (k !== lastClaude) { lastClaude = k; push(sse("claude", k)); }
 }, 1000);
 setInterval(() => push(enc.encode(": ping\n\n")), 10_000);
 function stream(): Response {
   let ctl: Ctl;
   const body = new ReadableStream<Uint8Array>({
-    start(c) { ctl = c; clients.add(c); lastRuns = runsStr(); lastLive = liveStr(); lastChain = chainStr(); c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); },
+    start(c) { ctl = c; clients.add(c); lastRuns = runsStr(); lastLive = liveStr(); lastChain = chainStr(); lastClaude = claudeStr(); c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); c.enqueue(sse("claude", lastClaude)); },
     cancel() { clients.delete(ctl); },
   });
   return new Response(body, { headers: { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" } });
@@ -376,6 +378,7 @@ Bun.serve({
       return json(chainView());
     }
     if (u.pathname === "/api/chain/catalog" && req.method === "POST") { await refreshCatalog(true); return json(chainView()); }
+    if (u.pathname === "/api/claude") return new Response(claudeStr(), { headers: { "content-type": "application/json" } });
     if (u.pathname === "/api/data") return json(data());
     if (u.pathname === "/api/run") return json(detail(u.searchParams.get("id") ?? ""));
     if (u.pathname === "/api/export.csv") return new Response(csv(), { headers: { "content-type": "text/csv", "content-disposition": "attachment; filename=workers.csv" } });

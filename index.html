@@ -64,7 +64,7 @@ body.collapsed .side-foot{flex-direction:column}body.collapsed #collapse svg{tra
 .rk{color:var(--mut);font-size:11px;margin-left:4px}
 body[data-tab=leaderboard] header{display:none}
 .pgt{font-size:18px;margin:0 0 12px;font-weight:650}.pgt .mut{font-size:13px;font-weight:400;margin-left:6px}
-body[data-tab=kelola] header{display:none}
+body[data-tab=kelola] header,body[data-tab=claude] header{display:none}
 @media (max-width:820px){.app{flex-direction:column}#side{width:auto;height:auto;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:6px 10px;overflow-x:auto}
  .brand{padding:0 8px 0 0}.brand .lbl{display:none}#tabs{flex-direction:row}#collapse{display:none}.side-foot{margin-left:auto}header{position:static}body.collapsed #side{width:auto}body.collapsed .lbl{display:inline}body.collapsed .brand .lbl{display:none}body.collapsed #tabs button{justify-content:flex-start;padding:9px 10px}}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn:disabled{opacity:.45;cursor:default}.btn.sm{padding:2px 7px}
@@ -87,6 +87,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
   <button data-tab="pantau" class="on" title="Pantau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Pantau</span></button>
   <button data-tab="leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span class="lbl">Leaderboard</span></button>
   <button data-tab="kelola" title="Kelola"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Kelola</span></button>
+  <button data-tab="claude" title="Claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg><span class="lbl">Claude</span></button>
  </nav>
  <div class="sp"></div>
  <div id="rt" class="rt" title="Koneksi realtime ke server"><i></i><span class="lbl">Terputus</span></div>
@@ -162,6 +163,28 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:6px}
  <div class="card"><h2>Katalog model <span class="sp"></span><span id="kcat" class="mut"></span><select id="kshow"><option value="all">Semua</option><option value="chain">Hanya di rantai</option><option value="used">Pernah dipakai</option></select><button class="btn" id="kcatr">Segarkan katalog</button></h2>
   <div class="mut" style="margin-bottom:8px">Saklar <b>Aktif</b> mematikan model di <b>semua</b> peran sekaligus (tanpa menghapusnya dari urutan). Status "Aktif" = ada run sukses dalam 7 hari; "Siap" = ada di CLI tapi belum ada run sukses baru; "Kuota habis" = terdeteksi batas kuota setelah run sukses terakhir (dugaan dari pesan error).</div>
   <div class="scroll" id="kmodels"></div></div>
+</main>
+
+<main id="v-claude" hidden>
+ <div class="row" style="margin-bottom:12px"><h1 class="pgt" style="margin:0">Claude <span class="mut">token sesi PM dan subagent</span></h1><span class="sp"></span>
+  <div class="chips" id="crng"><button data-d="1">Hari ini</button><button data-d="7">7 hari</button><button data-d="30">30 hari</button><button data-d="3650">Semua</button></div></div>
+ <div class="grid kpis" id="ckpi"></div>
+ <div class="grid two">
+  <div class="card"><h2>Sedang aktif <span class="sp"></span></h2><div class="scroll" id="clive"></div></div>
+  <div class="card"><h2>Claude vs worker</h2><div id="ccmp"></div></div>
+ </div>
+ <div class="card" style="margin-bottom:12px"><h2>Per hari <span class="sp"></span><span class="chips" id="cmetric"><button data-m="tok" class="on">Token</button><button data-m="out">Output</button><button data-m="msg">Pesan</button></span></h2><div id="cdays"></div><div class="legend" id="cleg"></div></div>
+ <div class="grid two">
+  <div class="card"><h2>Per model</h2><div class="scroll" id="cmod"></div></div>
+  <div class="card"><h2>Per proyek</h2><div class="scroll" id="cproj"></div></div>
+ </div>
+ <div class="card"><h2>Sesi <span class="sp"></span><span class="mut" id="ccnt"></span></h2><div class="scroll" id="csess"></div><div class="row" style="margin-top:8px"><button class="btn" id="cmore">Tampilkan lebih banyak</button></div></div>
+ <details class="card" style="margin-top:12px"><summary style="margin:0">Cara menghitung</summary>
+  <div class="mut" style="margin-top:8px;line-height:1.6">
+   Data dibaca dari catatan sesi Claude Code di <code>~/.claude/projects</code> (sesi utama dan subagent). Hanya angka yang dibaca: token, model, waktu, nama folder proyek, dan judul sesi; isi percakapan tidak disimpan maupun dikirim.<br>
+   <b>Token</b> = input baru + input yang ditulis ke cache + output. <b>Cache dibaca</b> dihitung terpisah karena sebagian besar konteks dibaca ulang dari cache pada tiap balasan.<br>
+   Satu balasan model bisa muncul beberapa kali di catatan; dasbor menghitungnya sekali per ID pesan.<br>
+   "Sedang aktif" = sesi yang menulis balasan dalam 15 menit terakhir. Angka ini bukan tagihan: ini hanya hitungan token, bukan biaya.</div></details>
 </main>
 </div></div></div>
 <div id="drawer"><div id="tip"></div>
@@ -337,11 +360,11 @@ function connect(){if(es||document.hidden||paused)return;es=new EventSource("/ap
  es.onopen=()=>setRt(true);es.onerror=()=>setRt(false); // EventSource reconnects by itself
  es.addEventListener("runs",e=>{const d=JSON.parse(e.data);D.runs=d.runs;D.quotas=d.quotas;D.now=Date.now()/1000;fillSelects();scheduleRender()});
  es.addEventListener("live",e=>{D.live=JSON.parse(e.data);D.now=Date.now()/1000;scheduleRender()});
- es.addEventListener("chain",e=>applyChain(JSON.parse(e.data)))}
+ es.addEventListener("chain",e=>applyChain(JSON.parse(e.data)));es.addEventListener("claude",e=>{CL=JSON.parse(e.data);if(document.body.dataset.tab==="claude")scheduleRender()})}
 function disconnect(){if(es){es.close();es=null}setRt(false)}
 // keep horizontal scroll of tables while re-rendering
 function renderKeep(){const sc=[...document.querySelectorAll("#v-pantau .scroll")].map(e=>e.scrollLeft);render();document.querySelectorAll("#v-pantau .scroll").forEach((e,i)=>{if(sc[i])e.scrollLeft=sc[i]})}
-function scheduleRender(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;const tb=document.body.dataset.tab;if(tb==="pantau")renderKeep();else if(tb==="leaderboard")renderLb();refreshDrawer()})}
+function scheduleRender(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;const tb=document.body.dataset.tab;if(tb==="pantau")renderKeep();else if(tb==="leaderboard")renderLb();else if(tb==="claude")renderClaude();refreshDrawer()})}
 function refreshDrawer(){if(!drawerId||!$("#drawer").classList.contains("open"))return;const lv=D.live.some(x=>x.id===drawerId);
  if(!lv&&drawerLive){drawerLive=false;openRun(drawerId,true);return}drawerLive=lv;if(lv&&Date.now()-drawerAt>3000)openRun(drawerId,true)}
 $("#fq").value=S.q;load();connect();setInterval(()=>{if(!rtOn)load()},5000);
@@ -430,7 +453,7 @@ $("#kdefault").onclick=()=>{draft=clone(CH.defaults);touch();kmsg=["Default dimu
 $("#kshow").onchange=e=>{KS.show=e.target.value;renderKelola()};
 $("#kcatr").onclick=async()=>{$("#kcatr").disabled=true;kmsg=["Membaca katalog dari CLI…",""];renderKelola();try{CH=await(await fetch("/api/chain/catalog",{method:"POST",headers:KH,body:"{}"})).json();if(!dirty)draft=clone(CH.cfg);kmsg=["Katalog diperbarui",""]}catch{kmsg=["Gagal membaca katalog","bad"]}$("#kcatr").disabled=false;renderKelola()};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
-function setTab(t){document.body.dataset.tab=t;$("#v-pantau").hidden=t!=="pantau";$("#v-leaderboard").hidden=t!=="leaderboard";$("#v-kelola").hidden=t!=="kelola";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});$("#drawer").classList.remove("open");try{history.replaceState(null,"","#"+t)}catch{}if(t==="kelola")loadChain();if(t!=="kelola")scheduleRender()}
+function setTab(t){document.body.dataset.tab=t;$("#v-pantau").hidden=t!=="pantau";$("#v-leaderboard").hidden=t!=="leaderboard";$("#v-kelola").hidden=t!=="kelola";$("#v-claude").hidden=t!=="claude";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});$("#drawer").classList.remove("open");try{history.replaceState(null,"","#"+t)}catch{}if(t==="kelola")loadChain();if(t==="claude")loadClaude();if(t!=="kelola")scheduleRender()}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 
 // =================== Leaderboard
@@ -467,9 +490,62 @@ $("#v-leaderboard").addEventListener("click",e=>{
  else if(c.dataset.by){S.lbBy=c.dataset.by;save();renderLb()}
  else{S.days=S.lbDays;S.day="";if(S.lbBy==="model")S.model=c.dataset.lb;else S.project=c.dataset.lb;save();setTab("pantau");selSig="";fillSelects();render()}
 });
-setInterval(()=>{if(document.body.dataset.tab==="kelola"&&!document.hidden&&!rtOn)loadChain()},5000);
+setInterval(()=>{const tb=document.body.dataset.tab;if(tb==="kelola"&&!document.hidden&&!rtOn)loadChain();if(tb==="claude"&&!document.hidden&&!rtOn)loadClaude()},5000);
 try{if(localStorage.getItem("wd-side")==="1")document.body.classList.add("collapsed")}catch{}
 $("#lang").onclick=()=>{try{document.cookie="wdlang="+(document.documentElement.lang==="en"?"id":"en")+";path=/;max-age=31536000;samesite=strict"}catch{}location.reload()};
 $("#collapse").onclick=()=>{const c=document.body.classList.toggle("collapsed");try{localStorage.setItem("wd-side",c?"1":"0")}catch{}};
-setTab(["kelola","leaderboard"].includes(location.hash.slice(1))?location.hash.slice(1):"pantau");
+// =================== Tab Claude (token sesi Claude Code sendiri)
+let CL={rows:[],sessions:[]};
+async function loadClaude(){try{CL=await(await fetch("/api/claude")).json();if(document.body.dataset.tab==="claude")renderClaude()}catch{}}
+const cname=m=>m.replace(/^claude-/,"").split("-").map(w=>/^\d/.test(w)?w:w[0].toUpperCase()+w.slice(1)).join(" ").replace(/(\d) (\d)/g,"$1.$2");
+const ctok=r=>r.i+r.cc+r.o;
+S.cDays??=7;S.cMetric??="tok";S.cLimit=12;
+function renderClaude(){
+ const now=Date.now()/1000,cut=cutOf(S.cDays),td=dk(now),rows=CL.rows.filter(r=>r.d>=dk(cut)||S.cDays>=3650),sum=(a,f)=>a.reduce((x,r)=>x+f(r),0);
+ const tdRows=CL.rows.filter(r=>r.d===td),sess=new Map(CL.sessions.map(s=>[s.id,s]));
+ const byDay=[...new Set(rows.map(r=>r.d))].sort(),nd=Math.max(1,byDay.length);
+ const dsum=f=>byDay.map(d=>sum(rows.filter(r=>r.d===d),f));
+ const tot=sum(rows,ctok),out=sum(rows,r=>r.o),th=sum(rows,r=>r.th),cr=sum(rows,r=>r.cr),inp=sum(rows,r=>r.i+r.cc),msgs=sum(rows,r=>r.n),subTok=sum(rows.filter(r=>r.sub),ctok);
+ const live=CL.sessions.filter(s=>now-s.z<900),inRange=new Set(rows.map(r=>r.s));
+ const kp=[["Token hari ini",fn(sum(tdRows,ctok)),`${nf.format(sum(tdRows,r=>r.n))} balasan`,dsum(ctok)],["Token (rentang)",fn(tot),`rata-rata ${fn(tot/nd)}/hari`,dsum(ctok)],
+  ["Output",fn(out),`termasuk thinking ${fn(th)}`,dsum(r=>r.o)],["Cache dibaca",fn(cr),`${cr+inp?Math.round(100*cr/(cr+inp)):0}% dari input dibaca dari cache`,dsum(r=>r.cr)],
+  ["Balasan",nf.format(msgs),`rata-rata ${fn(msgs?tot/msgs:0)} token`,dsum(r=>r.n)],["Sesi",nf.format(inRange.size),`${live.length} aktif sekarang`,[]],["Subagent",tot?Math.round(100*subTok/tot)+"%":"-",`${fn(subTok)} token dari subagent`,[]]];
+ $("#ckpi").innerHTML=kp.map(([l,v,s,sp])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
+ // aktif sekarang
+ $("#clive").innerHTML=live.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th class="n">Token</th><th class="n">Aktivitas</th></tr></thead><tbody>`+live.map(s=>{const st=sum(CL.rows.filter(r=>r.s===s.id),ctok);return`<tr style="cursor:default"><td><span class="dot${now-s.z<60?" on":""}" style="display:inline-block;margin-right:6px"></span>${esc(s.t||s.id.slice(0,8))}</td><td>${esc(s.p)}</td><td class="n">${fn(st)}</td><td class="n" data-lact="${s.z}">${ago(now-s.z)}</td></tr>`}).join("")+"</tbody></table>":'<div class="empty">Tidak ada sesi Claude yang aktif.</div>';
+ // Claude vs worker
+ const wk=D.runs.filter(r=>S.cDays>=3650||r.end>=cut).reduce((a,r)=>a+r.tokens,0)+D.live.reduce((a,l)=>a+(l.tok?l.tok.in+l.tok.out:0),0),all=Math.max(1,wk+tot);
+ $("#ccmp").innerHTML=`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot/all}%;background:#d97757"></i><i style="width:${100*wk/all}%;background:#3b82f6"></i></div>
+  <div class="row" style="justify-content:space-between"><span><i class="sw" style="background:#d97757"></i>Claude (PM dan subagent)</span><b>${fn(tot)} <span class="mut">(${(100*tot/all).toFixed(0)}%)</span></b></div>
+  <div class="row" style="justify-content:space-between"><span><i class="sw" style="background:#3b82f6"></i>Worker (opencode dan Antigravity)</span><b>${fn(wk)} <span class="mut">(${(100*wk/all).toFixed(0)}%)</span></b></div>
+  <div class="mut" style="margin-top:8px">Rentang yang sama. Token worker dihitung input + output, token Claude input baru + cache tertulis + output.</div>`;
+ // per hari
+ const M=S.cMetric,models=[...new Set(rows.map(r=>r.m))].sort((a,b)=>sum(rows.filter(r=>r.m===b),ctok)-sum(rows.filter(r=>r.m===a),ctok)),mc=m=>PAL[Math.min(models.indexOf(m),PAL.length-1)];
+ const mv=r=>M==="tok"?ctok(r):M==="out"?r.o:r.n,hid=S.cHide??=[];
+ const per=d=>models.filter(m=>!hid.includes(m)).map(m=>[m,sum(rows.filter(r=>r.d===d&&r.m===m),mv)]);
+ const vals=byDay.map(d=>per(d).reduce((a,[,v])=>a+v,0)),mx=Math.max(1,...vals);
+ $("#cleg").innerHTML=models.map(m=>`<span data-chide="${esc(m)}" class="${hid.includes(m)?"off":""}"><i class="sw" style="background:${mc(m)}"></i>${esc(cname(m))}</span>`).join("");
+ const W=Math.max(520,byDay.length*38+50),H=200,pl=44,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
+ for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fn(mx*i/4)}</text>`}
+ byDay.forEach((d,i)=>{const x=pl+i*((W-pl)/byDay.length)+3;let y=H-pb;const ch=H-pt-pb;
+  for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${mc(m)}" data-tip="${T(d,cname(m),M==="msg"?v+" balasan":fn(v)+" token")}"/>`}
+  g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.slice(5)}</text>`});
+ $("#cdays").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:'<div class="empty">Tidak ada data pada rentang ini.</div>';
+ // tabel
+ const grp=key=>{const m=new Map();for(const r of rows){const k=key(r);let o=m.get(k);if(!o){o={k,tok:0,out:0,cr:0,n:0};m.set(k,o)}o.tok+=ctok(r);o.out+=r.o;o.cr+=r.cr;o.n+=r.n}return[...m.values()].sort((a,b)=>b.tok-a.tok)};
+ const tbl=(el,rowsX,name)=>$(el).innerHTML=rowsX.length?`<table><thead><tr><th>${name[0]}</th><th class="n">Token</th><th class="n">Output</th><th class="n">Cache dibaca</th><th class="n">Balasan</th><th class="n">Rata²/balasan</th></tr></thead><tbody>`+rowsX.map(o=>`<tr style="cursor:default"><td>${name[1](o)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.tok/o.n)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Belum ada data.</div>';
+ tbl("#cmod",grp(r=>r.m),["Model",o=>`<i class="sw" style="background:${mc(o.k)}"></i>${esc(cname(o.k))}`]);
+ tbl("#cproj",grp(r=>sess.get(r.s)?.p??"?"),["Proyek",o=>esc(o.k)]);
+ const sr=[...inRange].map(id=>{const s=sess.get(id)||{id,p:"?",a:0,z:0,t:""},rs=rows.filter(r=>r.s===id);return{s,tok:sum(rs,ctok),out:sum(rs,r=>r.o),cr:sum(rs,r=>r.cr),n:sum(rs,r=>r.n),sub:sum(rs.filter(r=>r.sub),ctok)}}).sort((a,b)=>b.s.z-a.s.z);
+ $("#csess").innerHTML=sr.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th>Mulai</th><th>Terakhir</th><th class="n">Balasan</th><th class="n">Token</th><th class="n">Output</th><th class="n">Cache dibaca</th><th class="n">Subagent</th></tr></thead><tbody>`+sr.slice(0,S.cLimit).map(o=>`<tr style="cursor:default"><td>${now-o.s.z<900?'<span class="dot on" style="display:inline-block;margin-right:6px"></span>':""}${esc(o.s.t||o.s.id.slice(0,8))}</td><td>${esc(o.s.p)}</td><td>${dk(o.s.a).slice(5)} ${hm(o.s.a)}</td><td>${dk(o.s.z).slice(5)} ${hm(o.s.z)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${o.tok?Math.round(100*o.sub/o.tok)+"%":"-"}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Belum ada sesi.</div>';
+ $("#ccnt").textContent=`${Math.min(S.cLimit,sr.length)} dari ${sr.length}`;$("#cmore").style.display=sr.length>S.cLimit?"":"none";
+ document.querySelectorAll("#crng button").forEach(b=>b.classList.toggle("on",+b.dataset.d===S.cDays));document.querySelectorAll("#cmetric button").forEach(b=>b.classList.toggle("on",b.dataset.m===M));
+}
+$("#v-claude").addEventListener("click",e=>{const t=e.target;let x;
+ if((x=t.closest("#crng button")))S.cDays=+x.dataset.d;else if((x=t.closest("#cmetric button")))S.cMetric=x.dataset.m;
+ else if((x=t.closest("[data-chide]"))){const m=x.dataset.chide;S.cHide=S.cHide.includes(m)?S.cHide.filter(v=>v!==m):[...S.cHide,m]}
+ else if(t.id==="cmore")S.cLimit+=20;else return;save();renderClaude()});
+
+setTab(["kelola","leaderboard","claude"].includes(location.hash.slice(1))?location.hash.slice(1):"pantau");
 </script></body></html>

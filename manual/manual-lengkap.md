@@ -26,7 +26,7 @@ Stack: **Bun** (runtime) + satu berkas server + satu berkas HTML. Tanpa dependen
 Nama kode model: Forge = DeepSeek, Warden = GLM, Pixel = MiMo, Iris/Oracle = Nemotron, Vanguard = Sonnet, Ember = Gemini.
 
 ## 2b. Sidebar
-Navigasi ada di sidebar kiri: **Pantau** (grafik dan tabel pemakaian), **Leaderboard** (peringkat, bagian 4c), dan **Kelola** (atur rantai worker, lihat bagian 4b). Di bagian bawah ada lencana **N aktif** (jumlah worker yang sedang berjalan) dan tombol ‹ untuk menciutkan sidebar jadi ikon saja; pilihanmu diingat browser. Alamat `#pantau` / `#leaderboard` / `#kelola` membuka tab langsung. Di layar sempit (di bawah 820 px) sidebar berubah menjadi bilah di atas halaman.
+Navigasi ada di sidebar kiri: **Pantau** (grafik dan tabel pemakaian), **Leaderboard** (peringkat, bagian 4c), **Kelola** (atur rantai worker, lihat bagian 4b), dan **Claude** (token Claude Code sendiri, bagian 4d). Di bagian bawah ada lencana **N aktif** (jumlah worker yang sedang berjalan) dan tombol ‹ untuk menciutkan sidebar jadi ikon saja; pilihanmu diingat browser. Alamat `#pantau` / `#leaderboard` / `#kelola` membuka tab langsung. Di layar sempit (di bawah 820 px) sidebar berubah menjadi bilah di atas halaman.
 
 ## 2c. Realtime
 Halaman tidak lagi menarik data tiap beberapa detik. Server memeriksa perubahan tiap **1 detik** dan mendorong hasilnya lewat Server-Sent Events (`/api/stream`), jadi angka berubah hampir seketika:
@@ -131,16 +131,27 @@ Skor gabungan: peringkat 1 di satu papan mendapat poin sebanyak jumlah peserta, 
 
 Keterbatasan: jumlah berkas adalah apa yang dilaporkan worker, bukan hasil `git diff`, jadi sekadar perkiraan seberapa besar pekerjaannya. Token run Antigravity yang sedang berjalan baru terhitung saat run selesai.
 
+## 4d. Tab Claude (token Claude Code sendiri)
+Menampilkan pemakaian token sesi Claude Code (sesi PM dan subagent seperti `worker-relay`), dibaca dari catatan sesi di `~/.claude/projects` (folder lain: variabel `WD_CLAUDE`). Hanya angka yang dibaca: token, model, waktu, nama folder proyek, dan judul sesi; isi percakapan tidak disimpan maupun dikirim.
+- **Kartu**: token hari ini dan rentang, output (termasuk thinking), cache dibaca, jumlah balasan, jumlah sesi, porsi subagent.
+- **Sedang aktif**: sesi yang menulis balasan dalam 15 menit terakhir (titik hijau berkedip bila kurang dari semenit).
+- **Claude vs worker**: perbandingan token Claude dengan token worker pada rentang yang sama.
+- **Per hari** (per model; klik legenda untuk menyembunyikan), tabel **Per model**, **Per proyek**, dan **Sesi** (judul sesi, mulai, terakhir, token, subagent).
+- **Token** = input baru + input yang ditulis ke cache + output. Cache dibaca dihitung terpisah (sebagian besar konteks dibaca ulang dari cache tiap balasan). Satu balasan dihitung sekali per ID pesan.
+- Ini hitungan token, bukan biaya dan bukan sisa jatah paket.
+- Data masuk realtime lewat event `claude` (hanya byte baru yang dibaca tiap detik).
+
 ## 5. Sumber data dan keakuratannya
 | Sumber | Dipakai untuk | Ketepatan waktu |
 |---|---|---|
 | `~/.claude/worker-state/ledger.jsonl` | Run baru dan status "sedang berjalan" | Akurat sampai detik |
 | Arsip Obsidian `Claude Sessions/Workers/` | Riwayat sebelum ledger ada | Hanya tanggal; jam mulai diperkirakan dari waktu berkas |
 | `<workdir>/.agy/results/*` | Rincian token dan fallback | Mengikuti run terkait |
+| `~/.claude/projects/**/*.jsonl` | Tab Claude (token Claude Code sendiri) | Akurat sampai detik |
 
 Bila satu run ada di ledger dan di arsip, yang dipakai adalah ledger. Heatmap dan timeline untuk hari-hari lama karena itu hanya perkiraan; untuk run baru sudah tepat.
 
-Yang **tidak** tercatat: token Haiku milik `worker-relay` (itu masuk ke usage Claude Code) dan token dari sesi Claude Code biasa.
+Token Claude Code sendiri (termasuk Haiku milik `worker-relay`) tidak ada di Pantau dan Leaderboard; itu ada di tab **Claude**.
 
 ## 6. Otomatisasi (systemd)
 Tiga berkas di `~/.config/systemd/user/`:
@@ -169,7 +180,8 @@ Hati-hati saat mengedit `worker.sh` ketika ada worker berjalan: bash membaca skr
 |---|---|
 | `/` | Halaman dasbor |
 | `/api/data` | JSON: `runs[]`, `live[]`, `quotas[]`, `now` (sekali ambil) |
-| `/api/stream` | Aliran realtime (SSE): event `runs`, `live`, `chain` |
+| `/api/stream` | Aliran realtime (SSE): event `runs`, `live`, `chain`, `claude` |
+| `/api/claude` | JSON token Claude Code: `rows[]` (per hari, sesi, model) dan `sessions[]` |
 | `/api/run?id=<id>` | Rincian satu run (rantai, log, ringkasan laporan) |
 | `/api/export.csv` | Semua run dalam CSV |
 | `GET /api/chain` | Konfigurasi rantai, katalog, status dan pemakaian tiap model |

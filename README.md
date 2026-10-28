@@ -22,7 +22,7 @@ Worker Dashboard is a monitor and control panel for the people who run **AI work
 > **Worker Dashboard never runs your workers and never sees your code.** It reads the notes they leave behind and writes one small config file.
 >
 > - It listens on **`127.0.0.1` only**, and rejects requests from other hosts and other sites
-> - It reads **local files** (a run ledger, result folders, an optional archive) and nothing else; no accounts, no analytics, no cookies, no outbound requests
+> - It reads **local files** (a run ledger, result folders, an optional archive, and Claude Code's own session transcripts for token counts) and nothing else; no accounts, no analytics, no cookies, no outbound requests
 > - The **only thing it writes** is the model chain config, atomically, with the last 20 versions kept
 > - It **goes to sleep** when nobody is looking and nothing is running, and wakes up when a worker starts
 
@@ -36,7 +36,7 @@ The project's notes live in this repository:
 |---|---|
 | User manual | [Index](manual/README.md) · [Quick start](manual/panduan-cepat.md) · [Full manual](manual/manual-lengkap.md) · [Troubleshooting](manual/pemecahan-masalah.md) (written in Indonesian) |
 | Integration | [Ledger format, `chain.json`, systemd units](integration/README.md) · [`integration/systemd/`](integration/systemd) |
-| Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
+| Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`claude.ts`](claude.ts) (Claude Code token usage) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
 | Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px |
 
 The interface ships in **Indonesian** and **English** (switch with the `ID`/`EN` button in the sidebar; the choice is remembered). The manual is in Indonesian; this README and the code comments are in English.
@@ -133,6 +133,7 @@ every 1 s (only while a page is connected)
 - **Token Composition**: input, output, thinking and cache reads, with the share wasted in failed runs
 - **Issues And Fallbacks**: failed runs and runs the chain had to hand to the next model
 - **Run Details**: click any run for its metrics, the chain log, the files it changed, verification and the skills it used; a running worker refreshes every 3 seconds
+- **Claude Tab**: the token usage of Claude Code itself (the PM session and its subagents), read from its session transcripts: tokens today and over the range, output including thinking, cache reads, replies, sessions, subagent share, sessions active right now, a per-day chart by model, tables per model, project and session, and a bar comparing Claude's tokens with the workers' over the same range
 - **Leaderboard**: models or workspaces, over today, 7 days, 30 days or all time, with a podium, four boards and a full table that shows the rank in every column; click a row to open the Monitor filtered to it
 - **Model Chain Editor**: drag or use ▲▼ to reorder, tick to enable per role, a global switch per model, add from the CLI catalog or type `oc:<model>` / `agy:<model>`, with an "effective order" line under each role
 - **Model Status**: Active (a successful run in the last 7 days), Ready, Quota exhausted (a quota message after the last success), Not in CLI, Switched off, and "working ×N" while a model is in use
@@ -179,6 +180,7 @@ The dashboard does not run workers. It plugs into the worker script through thre
 | `~/.claude/worker-state/chain.json` | read and write | Model order and on/off per role |
 | `~/.claude/worker-state/chain.history/` | write | The last 20 versions of `chain.json` |
 | `~/.claude/worker-state/sonnet-exhausted-until` | read | Epoch until which a model counts as out of quota |
+| `~/.claude/projects/**/*.jsonl` | read | Claude Code session transcripts, including `subagents/`; only token counts, model, time, folder name and session title are kept, never message text (`WD_CLAUDE` overrides the folder) |
 | `<workspace>/.agy/results/` | read | Token breakdown, live tokens, fallbacks, reports |
 | `WD_ARCHIVE` folder | read | History before the ledger (optional) |
 
@@ -376,7 +378,8 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 | `validateChain()` · `writeChain()` | Check and atomically save the chain, keeping 20 versions |
 | `refreshCatalog()` | Read the model catalog from the CLIs, cached ten minutes |
 | `guard()` | Reject foreign hosts and cross-site writes |
-| `stream()` | The SSE endpoint: `runs`, `live` and `chain` events, pushed only on change |
+| `stream()` | The SSE endpoint: `runs`, `live`, `chain` and `claude` events, pushed only on change |
+| `claudeStr()` (`claude.ts`) | Read only the bytes appended to each transcript since the last scan, count each reply once per message ID, group by day, session, model and main/subagent |
 
 #### Interface (`index.html`)
 
@@ -409,9 +412,10 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 - [x] User manual and integration notes
 - [x] Ledger writes from every worker script: workers started directly through `opencode-worker.sh` or `agy-worker.sh` are recorded too
 - [x] Live token counts for Antigravity runs, read from the per-step usage of `agy`'s stream output
+- [x] Claude Code's own token usage (PM session and subagents) in a dedicated tab, compared with the workers'
 - [x] English interface, switchable from the sidebar
 
-**One limitation worth naming.** Remaining quota cannot be shown: neither `agy` nor `opencode` exposes it (checked: no command, flag or log line carries a remaining-quota number), so "Quota exhausted" is an inference from error messages, not a figure from the provider. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
+**One limitation worth naming.** The Claude tab counts tokens, not money, and not your plan's remaining allowance: Claude Code does not expose either in its transcripts. Likewise, remaining worker quota cannot be shown: neither `agy` nor `opencode` exposes it (checked: no command, flag or log line carries a remaining-quota number), so "Quota exhausted" is an inference from error messages, not a figure from the provider. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
 
 ---
 
