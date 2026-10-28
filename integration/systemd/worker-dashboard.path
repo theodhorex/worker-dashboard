@@ -1,0 +1,9 @@
+[Unit]
+Description=Nyalakan dasbor worker saat ledger worker berubah
+
+[Path]
+PathChanged=%h/.claude/worker-state/ledger.jsonl
+Unit=worker-dashboard.service
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Worker dashboard (Bun), mati sendiri bila idle 10 menit
+
+[Service]
+# Sesuaikan jalur ke lokasi repo ini.
+ExecStart=/usr/bin/bun %h/Documents/dev/worker_dashoard/server.ts 8765
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
