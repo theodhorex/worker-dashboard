@@ -9,8 +9,8 @@
   <img src="https://img.shields.io/badge/BUILT%20WITH-BUN-F4B728?style=flat-square&labelColor=555555" alt="Built with Bun" />
   <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-F4B728?style=flat-square&labelColor=555555" alt="Zero dependencies" />
   <img src="https://img.shields.io/badge/UPDATES-REALTIME%20SSE-627EEA?style=flat-square&labelColor=555555" alt="Realtime over SSE" />
-  <img src="https://img.shields.io/badge/CHARTS-HAND%20DRAWN%20SVG-8B5CF6?style=flat-square&labelColor=555555" alt="Hand drawn SVG charts" />
-  <img src="https://img.shields.io/badge/THEME-LIGHT%20%26%20DARK-8B5CF6?style=flat-square&labelColor=555555" alt="Light and dark theme" />
+  <img src="https://img.shields.io/badge/CHARTS-HAND%20DRAWN%20SVG-000000?style=flat-square&labelColor=555555" alt="Hand drawn SVG charts" />
+  <img src="https://img.shields.io/badge/THEME-MONOCHROME%20BENTO-000000?style=flat-square&labelColor=555555" alt="Monochrome bento theme, light and dark" />
   <img src="https://img.shields.io/badge/DATA-REAL%20ONLY-16A34A?style=flat-square&labelColor=555555" alt="Real data only" />
   <img src="https://img.shields.io/badge/SCOPE-LOCALHOST%20ONLY-16A34A?style=flat-square&labelColor=555555" alt="Localhost only" />
 </p>
@@ -36,8 +36,9 @@ The project's notes live in this repository:
 |---|---|
 | User manual | [Index](manual/README.md) · [Quick start](manual/panduan-cepat.md) · [Full manual](manual/manual-lengkap.md) · [Troubleshooting](manual/pemecahan-masalah.md) (written in Indonesian) |
 | Integration | [Ledger format, `chain.json`, systemd units](integration/README.md) · [`integration/systemd/`](integration/systemd) |
-| Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`claude.ts`](claude.ts) (Claude Code token usage) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
-| Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px |
+| Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`claude.ts`](claude.ts) (Claude Code token usage) · [`limits.ts`](limits.ts) (provider quota probes) · [`lang.ts`](lang.ts) (English interface) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
+| Tooling | [`bench.sh`](bench.sh) (memory and CPU footprint) · [`tools/check-html.ts`](tools/check-html.ts) (page sanity) · [`tools/check-en.ts`](tools/check-en.ts) (no Indonesian left in the English view) · [`docs/parity-checklist.md`](docs/parity-checklist.md) and [`docs/parity-audit.md`](docs/parity-audit.md) (every feature of the old interface, checked against the new one) |
+| Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px (captured before the monochrome bento redesign; the layout and styling have changed since) |
 
 The interface ships in **Indonesian** and **English** (switch with the `ID`/`EN` button in the sidebar; the choice is remembered). The manual is in Indonesian; this README and the code comments are in English.
 
@@ -139,6 +140,7 @@ every 1 s (only while a page is connected)
 
 - **Live Workers**: every running worker with its model, task, role, elapsed time, tokens so far, steps, and a last-activity clock that warns when a worker goes quiet
 - **Today And Range Cards**: tokens and uptime today, tokens and uptime over the range with a per-day average, time worked, run count and failures, success rate, tokens per minute, average and longest run, fallback count, each with a sparkline
+- **Bento Monitor Layout**: a ten-card KPI strip (each card has a delta badge and a click-through filter), the per-day chart with its headline total, running workers, a run funnel, token composition and latest runs side by side, provider quota tiles beside the hourly heatmap, the timeline, issues, per-workspace and per-model tables, and the full run table
 - **Per-Day Chart**: current vs previous period bars with a headline total and delta (Compare), stacked bars per model (Bars) or a single area line with value badges (Area) for tokens, uptime or runs; click the legend to hide a model, click a bar to filter to that day
 - **Hourly Heatmap**: 24 hours by 14 days of active minutes, with the daily total
 - **Timeline**: one day as bars on a time axis, coloured by model, faded when a run did not succeed, striped while it is still running
@@ -146,7 +148,7 @@ every 1 s (only while a page is connected)
 - **Token Composition**: a donut with the total in the centre and a valued legend: input, output, thinking and cache reads, with the share wasted in failed runs
 - **Issues And Fallbacks**: failed runs and runs the chain had to hand to the next model
 - **Run Details**: click any run for its metrics, the chain log, the files it changed, verification and the skills it used; a running worker refreshes every 3 seconds
-- **Claude Tab**: the token usage of Claude Code itself (the PM session and its subagents), read from its session transcripts: tokens today and over the range, output including thinking, cache reads, replies, sessions, subagent share, sessions active right now, a per-day chart by model, tables per model, project and session, and a bar comparing Claude's tokens with the workers' over the same range
+- **Claude Tab**: the token usage of Claude Code itself (the PM session and its subagents), read from its session transcripts: tokens today and over the range, output including thinking, cache reads, replies, sessions, subagent share, sessions active right now, a per-day chart by model, tables per model, project (paginated, 8 rows a page) and session, and a bar comparing Claude's tokens with the workers' over the same range
 - **Leaderboard**: models or workspaces, over today, 7 days, 30 days or all time, with a podium, four boards and a full table that shows the rank in every column; click a row to open the Monitor filtered to it
 - **Model Chain Editor**: drag or use ▲▼ to reorder, tick to enable per role, a global switch per model, add from the CLI catalog or type `oc:<model>` / `agy:<model>`, with an "effective order" line under each role
 - **Model Status**: Active (a successful run in the last 7 days), Ready, Rate limited (a quota message after the last success; opencode counts as one shared pool; Antigravity uses the real `/usage` numbers), Not in CLI, Switched off, and "working ×N" while a model is in use
@@ -154,9 +156,10 @@ every 1 s (only while a page is connected)
 - **Safe Saves**: atomic writes, 20 versions kept in `chain.history/`, and a refusal to overwrite when the file changed somewhere else while you were editing
 - **Realtime Over SSE**: changes arrive about a second after they happen; the sidebar shows Realtime, Reconnecting or Paused
 - **Sleeps And Wakes**: with no page open the server runs no fixed timer, only an idle check (at most every 30 s, parsing the small ledger only when it changed); exits after ten idle minutes, restarts through a systemd path unit when the ledger changes
-- **Lean By Design**: one adaptive timer (1 s with a page open and a worker running, 2 s with a page only, none otherwise), payloads rebuilt only when their inputs change, Claude transcripts read in 1 MiB chunks with a persisted cache, quota probes at most every 15 minutes and never in parallel. Measure it with `./bench.sh`: server resident memory dropped from 52 to 43 MB with no page open and from 66 to 59 MB with one open (steady state), and CPU with a page open from 1.5-2.2% to about 0.2% (the first seconds after a page opens still cost a little more while the snapshot is built; Bun's empty server alone is 32 MB).
+- **Lean By Design**: one adaptive timer (1 s with a page open and a worker running, 2 s with a page only, none otherwise), payloads rebuilt only when their inputs change, Claude transcripts read in 1 MiB chunks with a persisted cache, quota probes at most every 15 minutes and never in parallel. Measure it with `./bench.sh`: on the author's machine the server sits at about 41 MB resident with no page open and about 60 MB with one open (it was 52 and 66 MB before the lean rewrite), and CPU is about 0.1% idle and 0.3-0.5% with a page open (the first seconds after a page opens cost a little more while the snapshot is built; Bun's empty server alone is 32 MB).
 - **Keyboard And Search**: `g p/l/k/c` switch tabs, `/` focuses search, `?` lists shortcuts; the search box takes free text or `model:glm status:failed project:x task:y role:z`; KPI cards click through to a filtered table and carry their formula in a tooltip; cards fold and remember it; the runs table has Compact/Full column presets and a filtered CSV export; the run drawer is grouped into Identity, Time, Token and worker detail sections.
 - **Light And Dark**: follows the system theme; a monochrome bento look (square hairline cards, monospace type, an icon box with title and subtitle per card) with delta badges (vs yesterday or the previous period) on the summary cards, and Optimal/Stable/Warning pills for success rate in the model and workspace tables
+- **Readable Tooltips**: every number carries its formula; tooltips can be hovered and dismissed with Esc, and appear on keyboard focus too
 - **Collapsible Sidebar**: icon-only mode, remembered in the browser; on narrow screens it becomes a top bar
 - **CSV Export**: every run with tokens, breakdown, duration, fallbacks and files changed
 
@@ -166,9 +169,9 @@ every 1 s (only while a page is connected)
 
 | Layer | Technology |
 |---|---|
-| Runtime | [Bun](https://bun.sh), one server file (`server.ts`, about 400 lines), no build step |
-| Interface | One `index.html` with inline CSS and plain JavaScript, no framework |
-| Charts | Hand-drawn SVG (stacked bars, heatmap, timeline, sparklines), no chart library |
+| Runtime | [Bun](https://bun.sh), `server.ts` (about 460 lines) plus `claude.ts`, `limits.ts` and `lang.ts`, no build step |
+| Interface | One `index.html` with inline CSS and plain JavaScript, no framework; a monochrome bento theme in system monospace type, light and dark |
+| Charts | Hand-drawn SVG (compare and stacked bars, area, donut, funnel, heatmap, timeline, sparklines), no chart library |
 | Realtime | Server-Sent Events (`/api/stream`), with polling as a fallback |
 | Data | Plain files: JSON Lines ledger, JSON chain config, Markdown notes |
 | Model catalog | the `agy` and `opencode` CLIs (`models` subcommands) |
@@ -283,6 +286,9 @@ systemctl --user enable --now worker-dashboard.service worker-dashboard.path
 |---|---|---|
 | Port argument (`./run.sh 9000`) or `PORT` | `8765` | Server port, bound to `127.0.0.1` only |
 | `IDLE_MIN` | `10` | Minutes with no open page and no worker before the server exits |
+| `WD_CLAUDE` | `~/.claude/projects` | Folder of Claude Code session transcripts |
+| `WD_CLAUDE_CACHE` | `~/.claude/worker-state/claude-cache.json` | Persisted token cache, so deleted transcripts keep their numbers |
+| `WD_CLAUDE_BIN` · `WD_AGY` | `claude` · `agy` | CLI binaries used for the quota probes |
 | `WD_ARCHIVE` | a `Claude Sessions/Workers` folder in the author's Obsidian vault | Folder of archive notes for history; if it does not exist, history is simply empty |
 
 ### Useful commands
@@ -320,6 +326,8 @@ page opens
   └─ every second: update clocks; every five seconds while a worker runs: redraw
 ```
 
+The Monitor tab, top to bottom: page title and status line, the KPI strip, the per-day chart (Compare, Bars or Area), running workers, then a row of run funnel, token composition and latest runs, provider quota beside the hourly heatmap, the timeline, issues beside per-workspace, per-model, and all runs.
+
 ### Leaderboard Flow
 
 ```
@@ -353,6 +361,11 @@ a model fails in the chain
 dashboard: a model is "Quota exhausted" if its last quota event is newer than
 its last success and under 12 hours old (or its exhausted-until file is in the future)
 ```
+
+### Provider Quota
+Remaining quota is read from the vendors' own CLIs, which answer locally and spend no tokens: `agy -p "/usage" --output-format json` (weekly + 5-hour buckets per model group) and `claude -p "/usage"` (session + weekly percent used). Refreshed at most every 15 minutes while a page is open (the two CLIs run one after the other, never in parallel), or on the Refresh button. opencode exposes no quota, so its state is inferred: after a limit error (`provider.free-limit` in the worker's raw output) every opencode model shows "Rate limited" until the next successful opencode run.
+
+The quota cards show each provider as a tile: remaining percentage, reset time and the source command.
 
 ---
 
@@ -394,6 +407,7 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 | `refreshCatalog()` | Read the model catalog from the CLIs, cached thirty minutes and read only while a page is open |
 | `guard()` | Reject foreign hosts and cross-site writes |
 | `stream()` | The SSE endpoint: `runs`, `live`, `chain` and `claude` events, pushed only on change |
+| `translatePage()` (`lang.ts`) | Swap Indonesian fragments for English before the page is sent |
 | `claudeStr()` (`claude.ts`) | Read only the bytes appended to each transcript since the last scan, count each reply once per message ID, group by day, session, model and main/subagent |
 
 #### Interface (`index.html`)
@@ -403,6 +417,7 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 | `connect()` · `scheduleRender()` | Open the stream and redraw at most once per frame |
 | `render()` | The Monitor tab: cards, charts, tables |
 | `lbAgg()` · `renderLb()` | Group runs and build the four boards and the champion |
+| `donutSvg()` · `okPill()` · `pager()` | The token donut, the Optimal/Stable/Warning pill and the 8-row pager used by long tables |
 | `renderKelola()` | The Manage tab: chain editor and model catalog |
 | `union()` | Merge overlapping time intervals, so parallel workers count once |
 | `setTab()` | Switch tabs and keep the address hash in sync |
@@ -429,6 +444,10 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 - [x] Live token counts for Antigravity runs, read from the per-step usage of `agy`'s stream output
 - [x] Claude Code's own token usage (PM session and subagents) in a dedicated tab, compared with the workers'
 - [x] English interface, switchable from the sidebar
+- [x] Lean rewrite: adaptive timer, change-driven payloads, chunked transcript reads with a persisted cache, measured with `bench.sh`
+- [x] Interface rebuilt with a parity checklist (105 items) and audit, so nothing was lost
+- [x] Monochrome bento redesign across all four tabs: compare chart, run funnel, latest runs, donut, status pills, pagination
+- [x] Page and translation checks (`tools/check-html.ts`, `tools/check-en.ts`)
 
 **One limitation worth naming.** The Claude tab counts tokens, not money, and not your plan's remaining allowance: Claude Code does not expose either in its transcripts. Remaining quota is shown for Claude Code and Antigravity (read from their `/usage` commands); opencode exposes none, so its "Rate limited" label is an inference from error messages. Also, a worker started from a TUI or an IDE, not through the worker scripts, leaves no record. Files changed is what a worker reports in its own report, not a `git diff`.
 
@@ -454,6 +473,3 @@ No license has been chosen yet. Until one is added, all rights are reserved.
 ---
 
 > A worker is only useful if you can see it work. Worker Dashboard shows you, and goes back to sleep when you stop looking.
-
-## Provider quota (Monitor tab)
-Remaining quota is read from the vendors' own CLIs, which answer locally and spend no tokens: `agy -p "/usage" --output-format json` (weekly + 5-hour buckets per model group) and `claude -p "/usage"` (session + weekly percent used). Refreshed every 2 minutes while a page is open, or on the Refresh button. opencode exposes no quota, so its state is inferred: after a limit error (`provider.free-limit` in the worker's raw output) every opencode model shows "Rate limited" until the next successful opencode run.
