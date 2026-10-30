@@ -3,6 +3,7 @@
 // data-* attribute names untouched: only visible text is listed here.
 const PAIRS: [string, string][] = [
   // bento v3
+  ['aria-label="Halaman sebelumnya"', 'aria-label="Previous page"'], ['aria-label="Halaman berikutnya"', 'aria-label="Next page"'],
   ['class="ht">Per hari<small>Tren per hari, banding dengan periode sebelumnya</small>', 'class="ht">Per day<small>Daily trend vs the previous period</small>'],
   ['class="ht">Sedang berjalan<small>Worker yang aktif sekarang</small>', 'class="ht">Running now<small>Workers active right now</small>'],
   ['class="ht">Funnel run<small>Semua run, sukses, sukses tanpa fallback</small>', 'class="ht">Run funnel<small>All runs, successes, successes without fallback</small>'],

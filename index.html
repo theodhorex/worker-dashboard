@@ -410,6 +410,7 @@ pre,.ddet pre{border-radius:0;font-family:var(--mono)}
 .kbgrid dd{font-family:var(--mono);font-size:11.5px;color:var(--mut)}
 kbd{border-radius:0;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:600 11px/1.4 var(--mono);padding:2px 6px;min-width:20px;text-align:center;box-sizing:border-box}
 .empty{color:var(--mut);font-family:var(--mono);font-size:11.5px;border:1px dashed var(--line);border-radius:0;padding:16px 14px;text-align:center;margin:4px 0}
+.pgn{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px}.pgn .btn{min-width:28px;padding:0 8px}.pgn .btn:disabled{opacity:.35;cursor:default}.pgi{min-width:44px;text-align:center}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><span class="brand-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="lbl">Worker Dashboard</span></div>
@@ -552,6 +553,9 @@ const fmtEmpty=(c,a)=>`<div class="empty">${esc(c)}${a?` <span class="mut">${esc
 const thSort=(grp,sObj,l,k,c="",tip="")=>{const s=sObj[grp]||[k,-1],on=s[0]===k;return`<th scope="col" data-s="${grp}:${k}" class="${c} ${on?"sorted"+(s[1]>0?" asc":""):""}" aria-sort="${on?(s[1]>0?"ascending":"descending"):"none"}"${tip?` data-tip="${tip}"`:""}>${l}</th>`};
 const nf=new Intl.NumberFormat("id-ID");
 const fn=n=>n>=1e9?(n/1e9).toFixed(2)+" M":n>=1e6?(n/1e6).toFixed(2)+" jt":n>=1e4?(n/1e3).toFixed(0)+" rb":nf.format(Math.round(n));
+const PG=8, pgPage=(k,n)=>Math.min(Math.max(0,(S.pg&&S.pg[k])|0),Math.max(0,Math.ceil(n/PG)-1));
+const pager=(k,n)=>{if(n<=PG)return"";const p=pgPage(k,n),pc=Math.ceil(n/PG),a=p*PG+1,b=Math.min(n,a+PG-1);
+ return`<div class="pgn"><span class="mut">${a}–${b} / ${n}</span><span class="sp"></span><button type="button" class="btn sm" data-pg="${k}:-1" aria-label="Halaman sebelumnya"${p<=0?" disabled":""}>‹</button><span class="pgi">${p+1} / ${pc}</span><button type="button" class="btn sm" data-pg="${k}:1" aria-label="Halaman berikutnya"${p>=pc-1?" disabled":""}>›</button></div>`};
 const ago=s=>s<5?"baru saja":fd(s)+" lalu";
 const fd=s=>{s=Math.round(s);if(s<=0)return"0d";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}j ${m}m`:m?`${m}m ${s%60}d`:`${s}d`};
 const dk=t=>new Date(t*1000).toLocaleDateString("sv-SE");
@@ -1145,7 +1149,7 @@ function renderClaude(){
  const[pk,pd]=S.cSort.proj||["tok",-1];
  const pVal=o=>pk==="proj"?o.k:pk==="avg"?(o.n?o.tok/o.n:0):(o[pk]||0);
  pRows.sort((a,b)=>{const x=pVal(a),y=pVal(b);return(typeof x==="string"?x.localeCompare(y):x-y)*pd});
- $("#cproj").innerHTML=pRows.length?`<table><thead><tr>${thSort("proj",S.cSort,"Proyek","proj")}${thSort("proj",S.cSort,"Token","tok","n")}${thSort("proj",S.cSort,"Output","out","n")}${thSort("proj",S.cSort,"Cache dibaca","cr","n")}${thSort("proj",S.cSort,"Balasan","n","n")}${thSort("proj",S.cSort,"Rata²/balasan","avg","n")}</tr></thead><tbody>`+pRows.map(o=>`<tr style="cursor:default"><td>${esc(o.k)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.n?o.tok/o.n:0)}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang waktu di atas.");
+ $("#cproj").innerHTML=pRows.length?`<table><thead><tr>${thSort("proj",S.cSort,"Proyek","proj")}${thSort("proj",S.cSort,"Token","tok","n")}${thSort("proj",S.cSort,"Output","out","n")}${thSort("proj",S.cSort,"Cache dibaca","cr","n")}${thSort("proj",S.cSort,"Balasan","n","n")}${thSort("proj",S.cSort,"Rata²/balasan","avg","n")}</tr></thead><tbody>`+pRows.slice(pgPage("cproj",pRows.length)*PG,pgPage("cproj",pRows.length)*PG+PG).map(o=>`<tr style="cursor:default"><td>${esc(o.k)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.n?o.tok/o.n:0)}</td></tr>`).join("")+"</tbody></table>"+pager("cproj",pRows.length):fmtEmpty("Belum ada data.","Perluas rentang waktu di atas.");
  const sr=[...inRange].map(id=>{const s=sess.get(id)||{id,p:"?",a:0,z:0,t:""},rs=rows.filter(r=>r.s===id);return{s,tok:sum(rs,ctok),out:sum(rs,r=>r.o),cr:sum(rs,r=>r.cr),n:sum(rs,r=>r.n),sub:sum(rs.filter(r=>r.sub),ctok)}});
  const[sk,sd]=S.cSort.sess||["last",-1];
  const sVal=o=>sk==="sess"?(o.s.t||o.s.id):sk==="proj"?o.s.p:sk==="start"?o.s.a:sk==="last"?o.s.z:sk==="sub"?(o.tok?o.sub/o.tok:0):(o[sk]||0);
@@ -1161,6 +1165,7 @@ function renderClaude(){
 $("#v-claude").addEventListener("click",e=>{const t=e.target;let x;
  if((x=t.closest("#crng button")))S.cDays=+x.dataset.d;else if((x=t.closest("#cmetric button")))S.cMetric=x.dataset.m;
  else if((x=t.closest("[data-chide]"))){const m=x.dataset.chide;S.cHide=S.cHide.includes(m)?S.cHide.filter(v=>v!==m):[...S.cHide,m]}
+ else if((x=t.closest("button[data-pg]"))){const[g,d]=x.dataset.pg.split(":");S.pg=S.pg||{};S.pg[g]=Math.max(0,(S.pg[g]|0)+ +d)}
  else if((x=t.closest("th[data-s]"))){const[g,k]=x.dataset.s.split(":"),s=S.cSort[g]||[k,-1];S.cSort[g]=[k,s[0]===k?-s[1]:(["model","proj","sess"].includes(k)?1:-1)]}
  else if(t.id==="cmore")S.cLimit+=20;else return;save();renderClaude()});
 
