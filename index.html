@@ -47,7 +47,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr{cursor:poi
 svg text{fill:var(--mut);font-size:10.5px;font-family:var(--mono)}.bar{cursor:pointer}.bar:hover{opacity:.8}
 .mini{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--hi);min-width:70px}
 .stripe{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 4px,transparent 4px 8px);animation:p 1.6s infinite}
-#tip{position:fixed;pointer-events:none;z-index:50;background:#111;color:#fff;border-radius:var(--r);padding:6px 10px;font-size:12px;max-width:340px;display:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#tip{position:fixed;pointer-events:auto;z-index:50;background:#111;color:#fff;border-radius:var(--r);padding:6px 10px;font-size:12px;max-width:340px;display:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);border-left:1px solid var(--line);z-index:40;transform:translateX(102%);transition:transform .18s;overflow-y:auto;padding:var(--s4);box-shadow:-8px 0 30px rgba(0,0,0,.2)}
 #drawer.open{transform:none}#drawer h3{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 pre{background:var(--hi);border-radius:var(--r);padding:var(--s2) 10px;white-space:pre-wrap;word-break:break-word;margin:0;font:12px/1.5 var(--mono);max-height:240px;overflow:auto}
@@ -355,9 +355,14 @@ const safeTip=h=>h.replace(/<(?!\/?(?:br|b|code)\s*\/?>)/gi,"&lt;");
 const showTip=(t,x,y)=>{if(!t.dataset.tip)return;tip.innerHTML=safeTip(t.dataset.tip);tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
  if(x!=null){tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y+14))+"px"}
  else{const r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";tip.style.top=(r.bottom+6+h<=innerHeight-8?r.bottom+6:Math.max(8,r.top-h-6))+"px"}};
-const hideTip=()=>{tip.style.display="none"};
-document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");t?showTip(t,e.clientX,e.clientY):hideTip()});
-document.addEventListener("focusin",e=>{const t=e.target.closest?.("[data-tip]");if(t)showTip(t)});
+let tipCur=null,tipTm=0;
+const hideTip=()=>{clearTimeout(tipTm);tipCur=null;tip.style.display="none"};
+document.addEventListener("mousemove",e=>{if(e.target.closest("#tip")){clearTimeout(tipTm);return}
+ const t=e.target.closest("[data-tip]");
+ if(t){clearTimeout(tipTm);if(t!==tipCur||tip.style.display==="none"){tipCur=t;showTip(t,e.clientX-6,e.clientY-6)}}
+ else if(tip.style.display!=="none"){clearTimeout(tipTm);tipTm=setTimeout(hideTip,250)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tip.style.display!=="none")hideTip()},true);
+document.addEventListener("focusin",e=>{const t=e.target.closest?.("[data-tip]");if(t){tipCur=t;showTip(t)}});
 document.addEventListener("focusout",hideTip);
 window.addEventListener("scroll",hideTip,true);
 const T=(...l)=>esc(l.join("\n")).replace(/\n/g,"<br>");
