@@ -149,10 +149,12 @@ every 1 s (only while a page is connected)
 - **Leaderboard**: models or workspaces, over today, 7 days, 30 days or all time, with a podium, four boards and a full table that shows the rank in every column; click a row to open the Monitor filtered to it
 - **Model Chain Editor**: drag or use ▲▼ to reorder, tick to enable per role, a global switch per model, add from the CLI catalog or type `oc:<model>` / `agy:<model>`, with an "effective order" line under each role
 - **Model Status**: Active (a successful run in the last 7 days), Ready, Rate limited (a quota message after the last success; opencode counts as one shared pool; Antigravity uses the real `/usage` numbers), Not in CLI, Switched off, and "working ×N" while a model is in use
-- **Model Catalog**: read from `agy models` and `opencode models`, cached ten minutes, with tokens (total, 7 days, today), runs, success rate, average tokens per run and last use for every model
+- **Model Catalog**: read from `agy models` and `opencode models`, cached thirty minutes and read only while a page is open, with tokens (total, 7 days, today), runs, success rate, average tokens per run and last use for every model
 - **Safe Saves**: atomic writes, 20 versions kept in `chain.history/`, and a refusal to overwrite when the file changed somewhere else while you were editing
 - **Realtime Over SSE**: changes arrive about a second after they happen; the sidebar shows Realtime, Reconnecting or Paused
-- **Sleeps And Wakes**: exits after ten idle minutes, restarts through a systemd path unit when the ledger changes
+- **Sleeps And Wakes**: with no page open the server runs no fixed timer, only an idle check (at most every 30 s, parsing the small ledger only when it changed); exits after ten idle minutes, restarts through a systemd path unit when the ledger changes
+- **Lean By Design**: one adaptive timer (1 s with a page open and a worker running, 2 s with a page only, none otherwise), payloads rebuilt only when their inputs change, Claude transcripts read in 1 MiB chunks with a persisted cache, quota probes at most every 15 minutes and never in parallel. Measure it with `./bench.sh`: server resident memory dropped from 52 to 43 MB with no page open and from 66 to 59 MB with one open, and CPU with a page open from about 2% to about 0.2-0.4% (Bun's empty server alone is 32 MB).
+- **Keyboard And Search**: `g p/l/k/c` switch tabs, `/` focuses search, `?` lists shortcuts; the search box takes free text or `model:glm status:failed project:x task:y role:z`; KPI cards click through to a filtered table and carry their formula in a tooltip; cards fold and remember it; the runs table has Compact/Full column presets and a filtered CSV export; the run drawer is grouped into Identity, Time, Token and worker detail sections.
 - **Light And Dark**: follows the system theme
 - **Collapsible Sidebar**: icon-only mode, remembered in the browser; on narrow screens it becomes a top bar
 - **CSV Export**: every run with tokens, breakdown, duration, fallbacks and files changed
@@ -388,7 +390,7 @@ its last success and under 12 hours old (or its exhausted-until file is in the f
 | `breakdown()` · `countFiles()` | Token breakdown per run and files reported changed |
 | `chainView()` | Config, catalog and per-model status and usage in one object |
 | `validateChain()` · `writeChain()` | Check and atomically save the chain, keeping 20 versions |
-| `refreshCatalog()` | Read the model catalog from the CLIs, cached ten minutes |
+| `refreshCatalog()` | Read the model catalog from the CLIs, cached thirty minutes and read only while a page is open |
 | `guard()` | Reject foreign hosts and cross-site writes |
 | `stream()` | The SSE endpoint: `runs`, `live`, `chain` and `claude` events, pushed only on change |
 | `claudeStr()` (`claude.ts`) | Read only the bytes appended to each transcript since the last scan, count each reply once per message ID, group by day, session, model and main/subagent |

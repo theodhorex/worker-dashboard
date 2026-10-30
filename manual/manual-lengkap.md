@@ -100,7 +100,7 @@ Tab **Kelola** di sidebar mengatur model mana yang masuk ke rantai tiap peran, d
 - **Simpan** menulis berkas (atomik; salinan lama masuk ke `~/.claude/worker-state/chain.history/`, 20 terakhir). **Batalkan** membuang perubahan yang belum disimpan. **Kembalikan default** memuat urutan bawaan (belum diterapkan sampai kamu klik Simpan).
 - Bila berkas diubah dari tempat lain (mis. oleh Claude PM) saat kamu mengedit, Simpan ditolak dengan pesan "Muat ulang dulu" supaya tidak saling menimpa.
 
-**Katalog model.** Daftar diambil langsung dari `agy models` dan `opencode models` (cache 10 menit; tombol **Segarkan katalog** memaksa baca ulang). Kolom: saklar **Aktif** (mematikan model di semua peran sekaligus, tanpa menghapusnya dari urutan), penyedia, status, peran yang memakainya, token total / 7 hari / hari ini, jumlah run, persen sukses, rata-rata token per run, waktu kerja, dan kapan terakhir dipakai. Semua kolom bisa diurutkan; filter "Semua / Hanya di rantai / Pernah dipakai".
+**Katalog model.** Daftar diambil langsung dari `agy models` dan `opencode models` (cache 30 menit dan hanya dibaca saat ada halaman terbuka; tombol **Segarkan katalog** memaksa baca ulang). Kolom: saklar **Aktif** (mematikan model di semua peran sekaligus, tanpa menghapusnya dari urutan), penyedia, status, peran yang memakainya, token total / 7 hari / hari ini, jumlah run, persen sukses, rata-rata token per run, waktu kerja, dan kapan terakhir dipakai. Semua kolom bisa diurutkan; filter "Semua / Hanya di rantai / Pernah dipakai".
 
 **Arti status.**
 | Status | Arti |
@@ -141,6 +141,25 @@ Menampilkan pemakaian token sesi Claude Code (sesi PM dan subagent seperti `work
 - Ini hitungan token, bukan biaya dan bukan sisa jatah paket.
 - Data masuk realtime lewat event `claude` (hanya byte baru yang dibaca tiap detik).
 
+## 4e. Pintasan, pencarian, dan tampilan (rombak 30 Okt 2026)
+- **Pintasan keyboard**: `g p` Pantau, `g l` Leaderboard, `g k` Kelola, `g c` Claude (dua tombol dalam 1 detik), `/` ke kotak cari, `?` daftar pintasan, `Esc` menutup panel/drawer. Tidak aktif saat mengetik di kolom isian.
+- **Pencarian berkunci** di kotak cari Pantau: kata bebas (task, workspace, model) atau `kunci:nilai` (`model`, `status`, `project`, `task`, `role`), dipisah spasi, cocok sebagian tanpa peduli huruf besar. Contoh: `model:glm status:failed`. Tiap kunci muncul sebagai chip yang bisa dihapus.
+- **Kartu ringkasan yang bisa diklik**: kartu Run menyaring tabel ke run yang bukan SUCCESS (chip "bukan SUCCESS"), kartu Sukses ke SUCCESS. Tiap kartu punya tooltip berisi rumusnya (arahkan kursor atau fokuskan dengan Tab).
+- **Kartu bisa dilipat** (klik judul kartu atau tombol panah); keadaan lipat diingat di peramban (`wd-fold`). Semua isi tetap dirender, hanya disembunyikan.
+- **Status** selalu ikon + teks: `● RUNNING`, `✓ SUCCESS`, `✕ FAILED`, `! LIMIT`, `○ READY`, `– OFF`. Baris status di atas Pantau meringkas keadaan (berjalan, limit, selesai hari ini, gagal, token hari ini) mengikuti filter workspace/model.
+- **Tabel Semua run**: preset kolom **Ringkas** (6 kolom) atau **Lengkap** (16 kolom, bawaan: ditambah peran, slot, thinking, cache dibaca, berkas diubah). Tombol **CSV** mengekspor semua run, **CSV tersaring** hanya yang sesuai filter aktif.
+- **Panel detail run**: ringkasan satu baris, lalu bagian Identitas / Waktu / Token (terbuka) dan rincian worker (Rantai, Log model, Done, Berkas diubah, Verifikasi, Skill, Masalah; Done dan Berkas diubah terbuka bawaan). Tombol salin untuk ID dan folder.
+- **Kelola**: bar Simpan/Batalkan menempel di atas halaman selama ada perubahan yang belum disimpan.
+- **Tabel Claude** (Sesi / Model / Proyek) dan katalog model di Kelola bisa diurutkan dari header kolom.
+
+## 4f. Performa
+Dasbor dirancang ringan. Ukuran dengan `./bench.sh [detik]` (memulai instance terpisah di port 8799 dan mencatat RSS dan CPU server: tanpa halaman, satu halaman terbuka, setelah memanggil API):
+- Server tanpa halaman terbuka: tidak ada timer tetap; hanya cek idle (maksimal tiap 30 detik, membaca ledger hanya bila berubah).
+- Muatan hanya dihitung ulang bila sumbernya berubah (cap waktu berkas dan counter versi), tidak tiap detik.
+- Transkrip Claude dibaca per potongan 1 MiB dan hasil parsingnya disimpan di `~/.claude/worker-state/claude-cache.json`; restart hanya membaca byte baru. Transkrip yang dihapus Claude Code tetap terhitung (riwayat tidak hilang). Hapus berkas cache itu untuk memaksa baca ulang dari nol.
+- Kuota penyedia (`agy -p /usage`, `claude -p /usage`) dibaca paling sering tiap 15 menit, berurutan (tidak paralel), saat tombol **Perbarui** ditekan, atau ketika worker baru saja kena limit.
+- Di peramban, penulisan DOM yang isinya tidak berubah dilewati dan bar live di timeline diperbarui tiap 30 detik (angka durasi/aktivitas tetap tiap detik).
+
 ## 5. Sumber data dan keakuratannya
 | Sumber | Dipakai untuk | Ketepatan waktu |
 |---|---|---|
@@ -157,7 +176,7 @@ Token Claude Code sendiri (termasuk Haiku milik `worker-relay`) tidak ada di Pan
 Tiga berkas di `~/.config/systemd/user/`:
 - `worker-dashboard.service`: menjalankan `bun server.ts 8765`. Aktif tiap login. `Restart=on-failure`, jadi berhenti normal (idle) tidak dihidupkan lagi oleh systemd sendiri.
 - `worker-dashboard.path`: memantau `ledger.jsonl`. Tiap kali berkas itu ditulis `worker.sh`, service dinyalakan.
-- Matinya dasbor diatur di `server.ts`: setiap 10 detik server memeriksa keadaan. Selama ada worker aktif atau ada halaman terbuka dan terlihat, hitungan 10 menit terus di-reset; setelah keduanya tiada selama 10 menit penuh, server keluar dengan kode 0. Hitungan itu mulai dari saat worker terakhir selesai atau halaman terakhir ditutup/disembunyikan.
+- Matinya dasbor diatur di `server.ts` lewat satu timer adaptif: tanpa halaman terbuka server hanya memeriksa apakah ada worker aktif (membaca ledger yang kecil, hanya bila berkasnya berubah; paling jarang tiap 30 detik); dengan halaman terbuka tiap 1 detik (ada worker berjalan) atau 2 detik. Selama ada worker aktif atau ada halaman terbuka dan terlihat, hitungan 10 menit terus di-reset; setelah keduanya tiada selama 10 menit penuh, server keluar dengan kode 0. Hitungan itu mulai dari saat worker terakhir selesai atau halaman terakhir ditutup/disembunyikan.
 
 Mengubah batas idle: tambahkan `Environment=IDLE_MIN=20` lewat `systemctl --user edit worker-dashboard.service`, lalu restart service. Tab dasbor yang tersembunyi berhenti memuat data sehingga tidak menahan server tetap hidup.
 
@@ -193,6 +212,8 @@ Hati-hati saat mengedit `worker.sh` ketika ada worker berjalan: bash membaca skr
 worker_dashoard/
 ├── run.sh          # peluncur manual: ./run.sh [port]
 ├── server.ts       # server Bun: pembaca data, API, idle shutdown
+├── bench.sh        # ukur RSS dan CPU server
+├── tools/          # check-html.ts (cek statis index.html), check-en.ts (sisa kata Indonesia di mode EN)
 ├── index.html      # seluruh antarmuka (HTML + CSS + JS + grafik SVG)
 └── manual/         # dokumen ini
 ```
