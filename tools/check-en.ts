@@ -1,8 +1,8 @@
 // Audit interface for English mode (cookie wdlang=en)
 // Usage: bun tools/check-en.ts [url-or-port]
-// Default URL: http://127.0.0.1:8781
+// Default URL: http://127.0.0.1:8782
 
-const arg = process.argv[2] ?? "http://127.0.0.1:8781";
+const arg = process.argv[2] ?? "8782";
 const base = /^https?:\/\//i.test(arg)
   ? arg
   : /^:\d+$/.test(arg)
@@ -173,37 +173,41 @@ for (const t of textNodes) targets.push({ src: "markup text", text: t });
 for (const a of attrMatches) targets.push({ src: `attribute [${a.attr}]`, text: a.val });
 for (const s of sList) targets.push({ src: `script ${s.kind}`, text: s.val });
 
-// Indonesian words to report (task list + common dashboard UI terms)
-const ID_WORDS = new Set([
-  "yang", "dan", "tidak", "ada", "sedang", "hari", "jam", "menit", "detik", "dtk", "mnt",
+// 160 Indonesian words from T5c task specification (all lowercase, matched as whole words)
+const ID_WORDS: string[] = [
+  "yang", "dan", "tidak", "ada", "sedang", "hari", "jam", "menit", "detik",
   "berjalan", "selesai", "gagal", "pantau", "kelola", "perbarui", "tampilkan",
   "semua", "cari", "lebih", "banyak", "dari", "untuk", "pada", "bisa",
-  "belum", "sudah", "rentang", "tersaring", "simpan", "batalkan", "atau", "di", "ke",
-  "ini", "itu", "bila", "jika", "agar", "saja", "lalu", "oleh", "dengan", "tanpa",
-  "hanya", "juga", "harus", "kami", "kita", "mereka", "kamu", "dia", "saya",
-  "apa", "mana", "kapan", "bagaimana", "berapa", "bahwa", "serta", "setiap", "masing",
-  "berikut", "lainnya", "lain", "baru", "lama", "awal", "akhir", "rata", "nyata",
-  "kerja", "terbuang", "tugas", "peserta", "peringkat", "urutan", "saklar", "rantai",
-  "peran", "penyedia", "sisa", "pulih", "batas", "riwayat", "catatan", "pintasan",
-  "lipat", "buka", "tutup", "unduh", "salin", "sesudah", "sebelum", "terputus", "dijeda",
-  "aktif", "dimatikan", "siaga", "juara", "umum", "papan", "aturan", "petunjuk",
-  "rincian", "berkas", "ubah", "diubah", "penghitungan", "hitung", "balasan", "pesan",
-  "sesi", "proyek", "waktu", "tanggal", "tahun", "bulan", "pembaruan", "otomatis",
-  "terdaftar", "minimal", "kembali", "kembalikan", "segarkan", "saring", "muat",
-  "memuat", "terdeteksi", "dugaan", "hapus", "naikkan", "turunkan", "seret", "lepas",
-  "ketik", "ciutkan", "sebentar", "harap", "tunggu", "bagian", "muncul", "dihitung",
-  "terpisah", "sebagian", "besar", "konteks", "dibaca", "ulang", "tiap", "beberapa",
-  "kali", "percakapan", "disimpan", "maupun", "dikirim", "angka", "judul", "susunan",
-  "klasemen", "lengkap", "terlama", "laju", "koneksi", "terakhir", "berubah",
-  "perluas", "pilih", "dicatat", "sukses", "masalah", "terkena", "habis", "bukan"
-]);
+  "belum", "sudah", "rentang", "tersaring", "simpan", "batalkan", "sisa",
+  "pulih", "kuota", "ringkas", "lengkap", "peran", "berkas", "diubah",
+  "bukan", "rantai", "catatan", "waktu", "kerja", "terakhir", "lalu",
+  "baru", "saja", "dibaca", "tertulis", "balasan", "sesi", "proyek",
+  "aktif", "mati", "dimatikan", "siap", "tambah", "hapus", "urutan",
+  "naik", "turun", "salin", "muat", "memuat", "rincian", "folder",
+  "sumber", "mulai", "gabungan", "dihitung", "sekali", "terbuang",
+  "sukses", "termasuk", "katalog", "seret", "lepas", "dalam", "satu",
+  "sendiri", "tersembunyi", "tabel", "sekarang", "dinding", "persentase",
+  "penalaran", "dikerjakan", "kontribusi", "tugas", "juara", "umum",
+  "skor", "peringkat", "papan", "klasemen", "terpakai", "dihabiskan",
+  "dikirim", "proporsi", "jumlah", "dikurangi", "konteks", "terpisah",
+  "sebagian", "besar", "deduplikasi", "percakapan", "bagian", "seksi",
+  "laporan", "menulis", "terkena", "batas", "hanya", "bila", "atau",
+  "jika", "dengan", "oleh", "karena", "itu", "ini", "yaitu", "adalah",
+  "mengubah", "menyaring", "saring", "klik", "arahkan", "fokuskan",
+  "lipat", "buka", "tutup", "kembali", "hilang", "muncul", "bersama",
+  "tanpa", "lagi", "akan", "dapat", "harus", "perlu", "cukup",
+  "nilai", "kolom", "baris", "judul", "kartu", "isi", "tombol",
+  "panah", "bawaan", "ingat", "menempel", "ubah", "belum-disimpan",
+  "jalankan", "perluas", "worker-dijalankan"
+];
 
-// Exclude technical terms that are the same in both languages and code identifiers
+// Exclude technical identifiers, route constants, and CSS selectors in script
 function isExcluded(text: string, src: string): boolean {
+  if (!src.startsWith("script")) return false;
   const trimmed = text.trim();
-  // Code routes and selectors
+  const low = trimmed.toLowerCase();
+  // Code routes and internal state constants
   if (/^#?[a-z0-9_-]+$/i.test(trimmed)) {
-    const low = trimmed.toLowerCase();
     if (["pantau", "kelola", "leaderboard", "claude", "ringkas", "lengkap", "sukses", "v-pantau", "v-kelola"].includes(low)) {
       return true;
     }
@@ -223,20 +227,16 @@ const findings: Finding[] = [];
 for (const target of targets) {
   if (isExcluded(target.text, target.src)) continue;
 
-  const words = target.text.match(/[a-zA-Z\u00C0-\u024F]+/g) || [];
-  for (const w of words) {
-    const low = w.toLowerCase();
-    // Prepositions that exist identically in English or common acronyms
-    if (new Set(["in", "to", "at", "as", "is", "or", "me", "an", "on", "no", "di", "ke"]).has(low)) {
-      continue;
-    }
-    if (ID_WORDS.has(low)) {
-      const idx = target.text.toLowerCase().indexOf(low);
+  for (const w of ID_WORDS) {
+    const re = new RegExp(`(^|[^a-zA-Z0-9_\u00C0-\u024F-])${w}([^a-zA-Z0-9_\u00C0-\u024F-]|$)`, "i");
+    if (re.test(target.text)) {
+      const idx = target.text.toLowerCase().indexOf(w);
       const start = Math.max(0, idx - 25);
-      const end = Math.min(target.text.length, idx + low.length + 35);
-      const snippet = target.text.slice(start, end).replace(/\s+/g, " ");
-      findings.push({ word: low, snippet: snippet.trim(), src: target.src });
-      break;
+      const end = Math.min(target.text.length, idx + w.length + 35);
+      let snippet = target.text.slice(start, end).replace(/\s+/g, " ").trim();
+      if (start > 0) snippet = "…" + snippet;
+      if (end < target.text.length) snippet = snippet + "…";
+      findings.push({ word: w, snippet, src: target.src });
     }
   }
 }
@@ -245,9 +245,18 @@ console.log(`Audited: ${targetUrl} (cookie: wdlang=en)`);
 console.log(`Inspected ${targets.length} targets (${textNodes.length} text nodes, ${attrMatches.length} attributes, ${sList.length} script literals)`);
 
 if (findings.length > 0) {
+  const freq: Record<string, number> = {};
+  for (const f of findings) freq[f.word] = (freq[f.word] ?? 0) + 1;
+
+  findings.sort((a, b) => {
+    const diff = freq[b.word] - freq[a.word];
+    if (diff !== 0) return diff;
+    return a.word.localeCompare(b.word);
+  });
+
   console.log(`\nFound ${findings.length} Indonesian word(s) remaining:\n`);
   for (const f of findings) {
-    console.log(`  [${f.word}] (${f.src}) "...${f.snippet}..."`);
+    console.log(`${f.word}  | ${f.snippet}`);
   }
   console.log(`\nFAIL: ${findings.length} issue(s) detected.`);
   process.exit(1);
