@@ -2,6 +2,14 @@
 // fragments (longest first, every occurrence) before sending the page. Keep ids, routes (#pantau, #kelola) and
 // data-* attribute names untouched: only visible text is listed here.
 const PAIRS: [string, string][] = [
+  // tema referensi v2
+  ['"Tingkat SUCCESS: ≥80% Optimal, 50-79% Stable, <50% Warning"', '"SUCCESS rate: ≥80% Optimal, 50-79% Stable, <50% Warning"'],
+  ['<span class="dl nt">tanpa pembanding</span>', '<span class="dl nt">no baseline</span>'],
+  ['&#9650; baru</span>', '&#9650; new</span>'],
+  ['vs ${w||"periode sebelumnya"}', 'vs ${w||"previous period"}'],
+  ['"kemarin"', '"yesterday"'],
+  ['<span>Peak (60 mnt)</span>', '<span>Peak (60 min)</span>'],
+  ['aria-label="Komposisi token"', 'aria-label="Token composition"'],
   // document + sidebar
   ['<html lang="id">', '<html lang="en">'],
   ['id="lang" title="Bahasa / Language">EN', 'id="lang" title="Bahasa / Language">ID'],

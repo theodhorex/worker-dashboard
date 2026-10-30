@@ -153,6 +153,7 @@ body{font-feature-settings:"tnum" 1,"lnum" 1}
 .pill.ok{background:var(--ok-t);color:var(--ok)}.pill.info{background:var(--info-t);color:var(--info)}.pill.warn{background:var(--warn-t);color:var(--warn)}.pill.bad{background:var(--bad-t);color:var(--bad)}
 .dnwrap{display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap}.dn{flex:none}.dlg{flex:1;min-width:200px}.dlg .row{padding:3px 0}
 .hlg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--mut)}.hlg i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(var(--heat),.15),rgba(var(--heat),1))}
+:root{color-scheme:light dark}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
@@ -446,7 +447,7 @@ function render(){
  const mk=(el,key,rows,cols)=>{const[sk,sd]=S.sort[key];rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
   $(el).innerHTML=rows.length?`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}" aria-sort="${sk===c[2]?(sd>0?"ascending":"descending"):"none"}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang atau ubah filter.");};
  const comp=o=>{const t=Math.max(1,o.in+o.out);return o.in+o.out?`<div class="mini" data-tip="${T("Input "+fn(o.in),"Output "+fn(o.out),"Cache "+fn(o.cache))}"><i style="width:${100*o.in/t}%;background:#3b82f6"></i><i style="width:${100*o.out/t}%;background:#10b981"></i></div>`:""};
- const common=[["Token",o=>fn(o.tok),"tok","n"],["Rincian",comp,"in"],["Uptime",o=>fd(o.up),"up","n"],["Run",o=>o.runs,"runs","n"],["OK",o=>Math.round(100*o.ok/o.runs)+"%","ok","n"],["Rata²/run",o=>fn(o.tok/o.runs),"avg","n"]];
+ const common=[["Token",o=>fn(o.tok),"tok","n"],["Rincian",comp,"in"],["Uptime",o=>fd(o.up),"up","n"],["Run",o=>o.runs,"runs","n"],["OK",o=>{const p=Math.round(100*o.ok/o.runs),[k,g,t]=p>=80?["ok","✓","Optimal"]:p>=50?["info","●","Stable"]:["warn","!","Warning"];return`<span class="pill ${k}" data-tip="${T("Tingkat SUCCESS: ≥80% Optimal, 50-79% Stable, <50% Warning")}">${g} ${p}% ${t}</span>`},"ok","n"],["Rata²/run",o=>fn(o.tok/o.runs),"avg","n"]];
  const pa=agg(rs,r=>r.project),ma=agg(rs,r=>r.model);for(const o of[...pa,...ma])o.avg=o.tok/o.runs;
  mk("#tproj","proj",pa,[["Workspace",o=>esc(o.k),"k"],...common]);
  mk("#tmod","mod",ma,[["Model",o=>`<i class="sw" style="background:${colors[o.k]}"></i>${esc(mname(o.k))}`,"k"],...common]);
