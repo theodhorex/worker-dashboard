@@ -219,6 +219,21 @@ svg text{font-size:10px}
 .ci[data-ic=cpu]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12'/%3E%3Cpath d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/%3E%3C/svg%3E")}
 .ci[data-ic=table]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16'/%3E%3Cpath d='M3 10h18M9 4v16'/%3E%3C/svg%3E")}
 .ci[data-ic=trophy]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3'/%3E%3C/svg%3E")}
+#live th,#issues th,#tproj th,#tmod th,#truns th{font-size:11.5px;color:var(--mut);font-weight:500;text-transform:none}
+#live th,#live td,#issues td,#tproj th,#tproj td,#tmod th,#tmod td,#truns th,#truns td{padding-top:7px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+#live tbody tr:hover,#issues tbody tr:hover,#tproj tbody tr:hover,#tmod tbody tr:hover,#truns tbody tr:hover{background:var(--hi)}
+#live .n,#issues .n,#tproj .n,#tmod .n,#truns .n{text-align:right}
+.mini,.mini i{height:6px;border-radius:0}
+.lim .pv{border:1px solid var(--line);border-left:3px solid var(--fg);border-radius:0;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--hi) 5px 6px);padding:12px 14px}
+@media (prefers-color-scheme:dark){.lim .pv{background:repeating-linear-gradient(135deg,transparent 0 5px,#161616 5px 6px)}}
+.lim .trk{height:6px;border-radius:0;background:var(--hi);overflow:hidden;margin-top:5px}
+.lim .trk b{border-radius:0;height:100%}
+.lim .br .t span{font-family:var(--mono);font-size:12px}
+.lim .br .t b{font-family:var(--mono);font-size:12px;font-weight:700}
+#heat th,#heat td[data-day]{font-size:10px;color:var(--mut)}
+#gantt line{stroke-dasharray:3 3}
+#colpre button,#more,#limref{height:28px;box-sizing:border-box}
+#colpre button:focus-visible,#more:focus-visible,#limref:focus-visible{outline:2px solid var(--fg);outline-offset:2px;position:relative;z-index:2}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
@@ -504,7 +519,7 @@ function render(){
  // heatmap
  const hdays=Object.keys(hb).sort().slice(-14);let h2=`<div class="scroll"><table style="border-collapse:separate;border-spacing:2px"><tr><th></th>`+[...Array(24).keys()].map(h=>`<th style="padding:0;font-size:10px;text-align:center;cursor:default">${h%3?"":h}</th>`).join("")+`<th class="n">Total</th></tr>`;
  for(const d of hdays.reverse()){h2+=`<tr><td style="padding:0 6px 0 0;border:0;cursor:pointer" data-day="${d}">${d.slice(5)}</td>`;for(let h=0;h<24;h++){const m=hb[d][h]?union(hb[d][h])/60:0,a=m?Math.min(1,.15+m/60*.85):0;
-  h2+=`<td style="padding:0;border:0"><div style="width:100%;min-width:15px;height:17px;border-radius:3px;background:${m?`rgba(var(--heat),${a.toFixed(2)})`:"var(--hi)"}" ${m?`data-tip="${T(d+" "+String(h).padStart(2,"0")+":00",m.toFixed(0)+" menit aktif")}"`:""}></div></td>`}
+  h2+=`<td style="padding:0;border:0"><div style="width:100%;min-width:15px;height:17px;background:${m?`rgba(var(--heat),${a.toFixed(2)})`:"var(--hi)"}" ${m?`data-tip="${T(d+" "+String(h).padStart(2,"0")+":00",m.toFixed(0)+" menit aktif")}"`:""}></div></td>`}
   h2+=`<td class="n" style="border:0;padding:0 0 0 6px">${fd(dayUp[d])}</td></tr>`}
  $("#heat").innerHTML=hdays.length?h2+`</table></div><div class="hlg"><span>Low</span><i></i><span>Peak (60 mnt)</span></div>`:fmtEmpty("Belum ada data aktivitas.","Aktivitas muncul setelah worker dijalankan.");
  // gantt
@@ -517,9 +532,9 @@ function render(){
   const lanes=[];for(const r of gr){let i=lanes.findIndex(e=>e<=r.start);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=r.end;r.lane=i}
   const GW=1180,pl=6,lh=22,GH=lanes.length*lh+26,sx=t=>pl+(Math.max(lo,Math.min(hi,t))-lo)/(hi-lo)*(GW-pl-8);
   let s=`<div class="scroll"><svg viewBox="0 0 ${GW} ${GH}" width="100%" style="min-width:760px">`;
-  for(let t=lo;t<=hi;t+=(hi-lo>6*3600?3600:1800)){const x=sx(t);s+=`<line x1="${x}" x2="${x}" y1="0" y2="${GH-18}" stroke="var(--line)"/><text x="${x}" y="${GH-5}" text-anchor="middle">${hm(t)}</text>`}
+  for(let t=lo;t<=hi;t+=(hi-lo>6*3600?3600:1800)){const x=sx(t);s+=`<line x1="${x}" x2="${x}" y1="0" y2="${GH-18}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${x}" y="${GH-5}" text-anchor="middle">${hm(t)}</text>`}
   for(const r of gr){const x=sx(r.start),w=Math.max(3,sx(r.end)-x),y=r.lane*lh+2;
-   s+=`<g class="bar" data-id="${esc(r.id)}" data-tip="${T(r.project+" · "+r.task,mname(r.model)+(r.role?" · "+r.role:""),hm(r.start)+" → "+(r.live?"sekarang":hm(r.end))+" ("+fd(r.end-r.start)+")",r.live?"sedang berjalan":fn(r.tokens)+" token · "+r.status)}"><rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" fill="${colors[r.model]||"#999"}" opacity="${r.status==="SUCCESS"||r.live?1:.5}"/>${r.live?`<rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" class="stripe" fill="none"/>`:""}${w>70?`<text x="${x+5}" y="${y+12}" style="fill:#fff;font-size:10px">${esc(r.task.slice(0,Math.floor(w/6)))}</text>`:""}</g>`}
+   s+=`<g class="bar" data-id="${esc(r.id)}" data-tip="${T(r.project+" · "+r.task,mname(r.model)+(r.role?" · "+r.role:""),hm(r.start)+" → "+(r.live?"sekarang":hm(r.end))+" ("+fd(r.end-r.start)+")",r.live?"sedang berjalan":fn(r.tokens)+" token · "+r.status)}"><rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="0" fill="${colors[r.model]||"#999"}" opacity="${r.status==="SUCCESS"||r.live?1:.5}"/>${r.live?`<rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="0" class="stripe" fill="none"/>`:""}${w>70?`<text x="${x+5}" y="${y+12}" style="fill:#fff;font-size:10px;font-family:var(--mono)">${esc(r.task.slice(0,Math.floor(w/6)))}</text>`:""}</g>`}
   $("#gantt").innerHTML=s+"</svg></div>"}
  // composition + issues
  const c=[["Input",tot.in,"var(--c1)","Input = token prompt yang dikirim ke worker"],["Output",tot.out,"var(--c2)","Output = token respons worker (termasuk thinking)"],["  ↳ thinking (bagian output)",tot.think,"var(--c3)","Thinking = token penalaran model (sudah termasuk di dalam Output)"]],cm=Math.max(1,tot.in+tot.out);
