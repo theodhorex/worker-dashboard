@@ -331,6 +331,35 @@ svg text{font-size:10px}
 #kcatr{border-radius:0;height:28px;min-height:28px;font-size:12px;padding:0 10px;box-sizing:border-box}
 #kcatr:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 #kcat{font-size:11.5px;color:var(--mut);font-weight:400}
+/* tab claude v3 */
+#ccmp .mini{height:10px;border-radius:0;background:var(--card);gap:2px}
+#ccmp .mini i{height:10px;border-radius:0}
+#ccmp .sw{width:9px;height:9px;border-radius:0}
+#ccmp .row b{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+#ccmp .mut{font-size:11.5px;color:var(--mut)}
+#clive th,#cmod th,#cproj th,#csess th{font-size:11.5px;color:var(--mut);font-weight:500;text-transform:none;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#clive td,#cmod td,#cproj td,#csess td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#clive tbody tr:hover,#cmod tbody tr:hover,#cproj tbody tr:hover,#csess tbody tr:hover{background:var(--hi)}
+#clive .n,#cmod .n,#cproj .n,#csess .n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+#cmod th:hover,#cproj th:hover,#csess th:hover{color:var(--fg)}
+#cmod th.sorted,#cproj th.sorted,#csess th.sorted{color:var(--fg);font-weight:600}
+#clive .mut,#csess .mut{font-size:11px;color:var(--mut)}
+#cdays svg text{font-family:var(--mono);font-size:10px;fill:var(--mut)}
+#ckpi .kpi svg polyline{stroke:var(--fg);stroke-width:1.4px}
+#ckpi .kpi .v{font-size:19px;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
+#ckpi .kpi{min-width:0}
+#ckpi .kpi svg{max-width:100%;height:auto}
+#v-claude details.card{background:transparent;border:0;box-shadow:none;padding:0;margin-top:16px}
+#v-claude details summary{cursor:pointer;color:var(--mut);font-size:12px;font-weight:500;padding:4px 0}
+#v-claude details summary:hover{color:var(--fg)}
+#v-claude details summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#v-claude details>div{font-family:var(--mono);font-size:12px;line-height:1.6;border-left:2px solid var(--line);padding:4px 0 4px 12px;margin:8px 0 0;color:var(--mut)}
+#v-claude details>div b{color:var(--fg);font-weight:600}
+#crng button,#cmetric button,#cmore{border-radius:0;height:28px;box-sizing:border-box}
+#crng button:first-child,#crng button:last-child,#cmetric button:first-child,#cmetric button:last-child{border-radius:0}
+#crng button:focus-visible,#cmetric button:focus-visible,#cmore:focus-visible{outline:2px solid var(--fg);outline-offset:2px;position:relative;z-index:2}
+#crng button.on,#cmetric button.on{background:var(--fg);color:var(--card);border-color:var(--fg);font-weight:600}
+#v-claude .grid.two{align-items:start}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
@@ -1038,7 +1067,7 @@ function renderClaude(){
  $("#clive").innerHTML=live.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th class="n">Token</th><th class="n" data-tip="${T("Aktivitas = waktu sejak balasan terakhir dari sesi ini")}">Aktivitas</th></tr></thead><tbody>`+live.map(s=>{const st=sum(CL.rows.filter(r=>r.s===s.id),ctok);const tit=s.t;const titleHtml=tit?`<b>${esc(tit)}</b><div class="mut">${esc(s.id.slice(0,8))}</div>`:`${esc(s.id.slice(0,8))}`;return`<tr style="cursor:default"><td><span class="dot${now-s.z<60?" on":""}" style="display:inline-block;margin-right:6px"></span>${titleHtml}</td><td>${esc(s.p)}</td><td class="n">${fn(st)}</td><td class="n" data-lact="${s.z}">${ago(now-s.z)}</td></tr>`}).join("")+"</tbody></table>":fmtEmpty("Tidak ada sesi Claude yang aktif.","Sesi muncul otomatis saat Claude Code membalas.");
  // Claude vs worker
  const wk=D.runs.filter(r=>S.cDays>=3650||r.end>=cut).reduce((a,r)=>a+r.tokens,0)+D.live.reduce((a,l)=>a+(l.tok?l.tok.in+l.tok.out:0),0),all=Math.max(1,wk+tot);
- $("#ccmp").innerHTML=`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot/all}%;background:#d97757"></i><i style="width:${100*wk/all}%;background:#3b82f6"></i></div>
+ $("#ccmp").innerHTML=`<div class="mini" style="height:10px;margin-bottom:10px;gap:2px;background:var(--card)"><i style="width:${100*tot/all}%;background:#d97757"></i><i style="width:${100*wk/all}%;background:#3b82f6"></i></div>
   <div class="row" style="justify-content:space-between"><span><i class="sw" style="background:#d97757"></i>Claude (PM dan subagent)</span><b>${fn(tot)} <span class="mut">(${(100*tot/all).toFixed(0)}%)</span></b></div>
   <div class="row" style="justify-content:space-between"><span><i class="sw" style="background:#3b82f6"></i>Worker (opencode dan Antigravity)</span><b>${fn(wk)} <span class="mut">(${(100*wk/all).toFixed(0)}%)</span></b></div>
   <div class="mut" style="margin-top:8px">Rentang yang sama. Token worker dihitung input + output, token Claude input baru + cache tertulis + output.</div>`;
@@ -1050,9 +1079,9 @@ function renderClaude(){
  $("#cleg").innerHTML=models.map(m=>`<span data-chide="${esc(m)}" class="${hid.includes(m)?"off":""}"><i class="sw" style="background:${mc(m)}"></i>${esc(cname(m))}</span>`).join("");
  const W=Math.max(520,byDay.length*38+50,($("#cdays").clientWidth||0)-2),H=200,pl=58,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
- for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fn(mx*i/4)}</text>`}
+ for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fn(mx*i/4)}</text>`}
  byDay.forEach((d,i)=>{const x=pl+i*((W-pl)/byDay.length)+3;let y=H-pb;const ch=H-pt-pb;
-  for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${mc(m)}" data-tip="${T(d,cname(m),M==="msg"?v+" balasan":fn(v)+" token")}"/>`}
+  for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${mc(m)}" stroke="var(--card)" stroke-width="1.5" data-tip="${T(d,cname(m),M==="msg"?v+" balasan":fn(v)+" token")}"/>`}
   g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.slice(5)}</text>`});
  $("#cdays").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:fmtEmpty("Tidak ada data pada rentang ini.","Perluas rentang waktu di atas.");
  // tabel
