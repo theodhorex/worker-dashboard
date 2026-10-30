@@ -312,7 +312,7 @@ function filt(){
   if(S.status&&(S.status==="!SUCCESS"?r.status==="SUCCESS":r.status!==S.status))return false;
   if(S.day&&dk(r.end)!==S.day)return false;
   if(pq.keys.model){const mm=pq.keys.model;if(!r.model.toLowerCase().includes(mm)&&!mname(r.model).toLowerCase().includes(mm))return false}
-  if(pq.keys.status){const st=pq.keys.status;if(st.startsWith("!")?!r.status.toLowerCase().includes(st.slice(1)):!r.status.toLowerCase().includes(st))return false}
+  if(pq.keys.status){const st=pq.keys.status;if(st.startsWith("!")?r.status.toLowerCase().includes(st.slice(1).toLowerCase()):!r.status.toLowerCase().includes(st.toLowerCase()))return false}
   if(pq.keys.project&&!(r.project||"").toLowerCase().includes(pq.keys.project))return false;
   if(pq.keys.task&&!(r.task||"").toLowerCase().includes(pq.keys.task))return false;
   if(pq.keys.role&&!(r.role||"").toLowerCase().includes(pq.keys.role))return false;
@@ -326,7 +326,8 @@ function agg(rs,key){const m=new Map();for(const r of rs){const k=key(r);let o=m
 
 // ---------- tooltip
 const tip=$("#tip");
-const showTip=(t,x,y)=>{if(!t.dataset.tip)return;tip.innerHTML=t.dataset.tip;tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
+const safeTip=h=>h.replace(/<(?!\/?(?:br|b|code)\s*\/?>)/gi,"&lt;");
+const showTip=(t,x,y)=>{if(!t.dataset.tip)return;tip.innerHTML=safeTip(t.dataset.tip);tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
  if(x!=null){tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y+14))+"px"}
  else{const r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";tip.style.top=(r.bottom+6+h<=innerHeight-8?r.bottom+6:Math.max(8,r.top-h-6))+"px"}};
 const hideTip=()=>{tip.style.display="none"};
@@ -412,7 +413,7 @@ function render(){
  // tables
  const thTip=(k,c)=>{const h=k!=="runs"&&c==="in"?HTIP.comp:HTIP[c];return h?` tabindex="0" data-tip="${T(h)}"`:""};
  const mk=(el,key,rows,cols)=>{const[sk,sd]=S.sort[key];rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
-  $(el).innerHTML=rows.length?`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang atau ubah filter.");};
+  $(el).innerHTML=rows.length?`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}" aria-sort="${sk===c[2]?(sd>0?"ascending":"descending"):"none"}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang atau ubah filter.");};
  const comp=o=>{const t=Math.max(1,o.in+o.out);return o.in+o.out?`<div class="mini" data-tip="${T("Input "+fn(o.in),"Output "+fn(o.out),"Cache "+fn(o.cache))}"><i style="width:${100*o.in/t}%;background:#3b82f6"></i><i style="width:${100*o.out/t}%;background:#10b981"></i></div>`:""};
  const common=[["Token",o=>fn(o.tok),"tok","n"],["Rincian",comp,"in"],["Uptime",o=>fd(o.up),"up","n"],["Run",o=>o.runs,"runs","n"],["OK",o=>Math.round(100*o.ok/o.runs)+"%","ok","n"],["Rata²/run",o=>fn(o.tok/o.runs),"avg","n"]];
  const pa=agg(rs,r=>r.project),ma=agg(rs,r=>r.model);for(const o of[...pa,...ma])o.avg=o.tok/o.runs;
@@ -463,7 +464,7 @@ function render(){
   ["Berkas diubah",r=>r.files?nf.format(r.files):"","files","n"]
  ];
  const col=S.cols==="ringkas"?colsRingkas:colsLengkap;
- $("#truns").innerHTML=rows.length?`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}" tabindex="0">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada run pada rentang ini.","Perluas rentang atau jalankan task lewat worker.sh.");
+ $("#truns").innerHTML=rows.length?`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}" aria-sort="${rk===c[2]?(rd>0?"ascending":"descending"):"none"}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}" tabindex="0">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada run pada rentang ini.","Perluas rentang atau jalankan task lewat worker.sh.");
  $("#cnt").textContent=`${Math.min(S.limit,rows.length)} dari ${rows.length}`;$("#more").style.display=rows.length>S.limit?"":"none";
  document.querySelectorAll("#colpre button").forEach(b=>b.classList.toggle("on",b.dataset.col===(S.cols||"lengkap")));
  // chips
@@ -562,7 +563,7 @@ document.addEventListener("click",e=>{
   else{S[cl]=""}
  }
  else if((x=t.closest("#colpre button"))){S.cols=x.dataset.col}
- else if((x=t.closest("th[data-s]"))){const[k,c]=x.dataset.s.split(":"),s=S.sort[k];S.sort[k]=[c,s[0]===c?-s[1]:(["k","project","task","model","status","role","slot"].includes(c)?1:-1)]}
+ else if((x=t.closest("th[data-s]"))&&!e.composedPath().some(n=>n.id==="v-claude")&&S.sort[x.dataset.s.split(":")[0]]){const[k,c]=x.dataset.s.split(":"),s=S.sort[k];S.sort[k]=[c,s[0]===c?-s[1]:(["k","project","task","model","status","role","slot"].includes(c)?1:-1)]}
  else if((x=t.closest("[data-day]"))){S.day=S.day===x.dataset.day?"":x.dataset.day}
  else if((x=t.closest("tr[data-f]"))){const[k,v]=x.dataset.f.split(/:(.*)/s);const f=k==="proj"?"project":"model";S[f]=S[f]===v?"":v}
  else if((x=t.closest("[data-id]"))){openRun(x.dataset.id,false,x);return}
@@ -640,7 +641,7 @@ function refreshDrawer(){if(!drawerId||!$("#drawer").classList.contains("open"))
  if(!lv&&drawerLive){drawerLive=false;openRun(drawerId,true);return}drawerLive=lv;if(lv&&Date.now()-drawerAt>3000)openRun(drawerId,true)}
 $("#fq").value=S.q;load();connect();setInterval(()=>{if(!rtOn)load()},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)disconnect();else{connect();load()}}); // tab tersembunyi tidak memperpanjang umur server
-setInterval(()=>{D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%30===0)scheduleRender()},1000);
+setInterval(()=>{if(document.hidden)return;D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%30===0)scheduleRender()},1000);
 
 // =================== Tab Kelola
 let CH=null,draft=null,dirty=false,kmsg=["",""],dragging=false,manErr=null;
