@@ -34,6 +34,7 @@ button.fold:hover{background:var(--hi);color:var(--fg)}
 .card.folded>h2>button.fold{transform:rotate(-90deg)}
 .card h2 .sp{flex:1}.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-top:2px}.kpi .l{color:var(--mut);font-size:12px}.kpi .s{color:var(--mut);font-size:12px;margin-top:2px}
 .kpi svg{display:block;margin-top:6px}
+.term{text-decoration:underline dotted var(--mut);text-underline-offset:3px;cursor:help}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mut);font-weight:550;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}th.sorted::after{content:" ▾"}th.sorted.asc::after{content:" ▴"}
@@ -163,7 +164,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 <div class="card" style="margin-bottom:12px"><h2>Sedang berjalan <span class="sp"></span></h2><div class="scroll" id="live"></div></div>
 
 <div class="grid two">
- <div class="card"><h2>Per hari <span class="sp"></span><span class="chips" id="metric" role="group" aria-label="Metrik grafik"><button data-m="tokens" class="on">Token</button><button data-m="up">Uptime</button><button data-m="runs">Run</button></span></h2><div id="days"></div><div class="legend" id="dleg"></div></div>
+ <div class="card"><h2>Per hari <span class="sp"></span><span class="chips" id="metric" role="group" aria-label="Metrik grafik"><button data-tip="Token = input + output; cache dibaca terpisah" data-m="tokens" class="on">Token</button><button data-tip="Uptime = gabungan interval run, run paralel dihitung sekali" data-m="up">Uptime</button><button data-tip="Run = jumlah run selesai per hari" data-m="runs">Run</button></span></h2><div id="days"></div><div class="legend" id="dleg"></div></div>
  <div class="card"><h2>Aktivitas per jam (menit aktif)</h2><div id="heat"></div></div>
 </div>
 
@@ -281,9 +282,16 @@ function agg(rs,key){const m=new Map();for(const r of rs){const k=key(r);let o=m
 
 // ---------- tooltip
 const tip=$("#tip");
-document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(!t){tip.style.display="none";return}
- tip.innerHTML=t.dataset.tip;tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+"px";tip.style.top=Math.min(innerHeight-h-8,e.clientY+14)+"px"});
+const showTip=(t,x,y)=>{if(!t.dataset.tip)return;tip.innerHTML=t.dataset.tip;tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
+ if(x!=null){tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y+14))+"px"}
+ else{const r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";tip.style.top=(r.bottom+6+h<=innerHeight-8?r.bottom+6:Math.max(8,r.top-h-6))+"px"}};
+const hideTip=()=>{tip.style.display="none"};
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");t?showTip(t,e.clientX,e.clientY):hideTip()});
+document.addEventListener("focusin",e=>{const t=e.target.closest?.("[data-tip]");if(t)showTip(t)});
+document.addEventListener("focusout",hideTip);
+window.addEventListener("scroll",hideTip,true);
 const T=(...l)=>esc(l.join("\n")).replace(/\n/g,"<br>");
+const HTIP={tok:"Token = input + output; cache dibaca terpisah",tokens:"Token = input + output; cache dibaca terpisah",comp:"Rincian = proporsi token input (biru) dan output (hijau)",in:"In = token input (input_tokens)",out:"Out = token output (termasuk thinking)",think:"Thinking = token penalaran (bagian dari output)",cache:"Cache dibaca = konteks dari cache (terpisah dari total token)",up:"Uptime = gabungan interval run, run paralel dihitung sekali",ok:"Sukses = SUCCESS / semua run",avg:"Rata²/run = total token / semua run",dur:"Durasi = waktu selesai dikurangi waktu mulai",tpm:"Laju = token / menit kerja (muncul bila durasi > 30 dtk)",fb:"Fallback = langkah rantai yang gagal",files:"Berkas diubah = jumlah berkas pada bagian Files changed laporan"};
 const STG={run:["ok","●",1],ok:["ok","✓"],bad:["bad","✕"],warn:["warn","!"],lim:["warn","!"],ready:["","○"],off:["off","–"]};
 function stPill(kind,text,tip){const[c,g,p]=STG[kind]||["","•"];return`<span class="st${c?" "+c:""}"${tip?` data-tip="${tip}"`:""}><i${p?' class="pulse"':""} aria-hidden="true">${g}</i>${esc(text)}</span>`}
 
@@ -303,15 +311,15 @@ function render(){
  const nd=Math.max(1,byDay.length), dtok=byDay.map(d=>d.tok), dup=byDay.map(d=>dayUp[d.k]||0), druns=byDay.map(d=>d.runs);
  const fails=rs.filter(r=>r.status!=="SUCCESS").length, tpm=tot.work>60?tot.tok/(tot.work/60):0;
  const lvTok=D.live.filter(liveOk).reduce((a,l)=>a+(l.tok?l.tok.in+l.tok.out:0),0);
- const kp=[["Token hari ini",fn(tdA.tok+lvTok),`${tdA.runs} run`+(lvTok?` · +${fn(lvTok)} berjalan`:""),dtok],["Uptime hari ini",fd(dayUp[td]||0),"worker aktif",dup],["Token (rentang)",fn(tot.tok),`rata-rata ${fn(tot.tok/nd)}/hari`,dtok],
-  ["Uptime (rentang)",fd(upTot),`rata-rata ${fd(upTot/nd)}/hari`,dup],["Waktu kerja",fd(tot.work),"jumlah durasi tiap worker",[]],["Run",nf.format(tot.runs),`${fails} gagal/timeout`,druns],
-  ["Sukses",tot.runs?Math.round(100*tot.ok/tot.runs)+"%":"-",`${tot.ok} dari ${tot.runs}`,[]],["Laju",fn(tpm)+"/mnt","token per menit kerja",[]],
-  ["Durasi rata-rata",fd(tot.runs?tot.work/tot.runs:0),`terlama ${fd(Math.max(0,...rs.map(r=>r.end-r.start)))}`,[]],["Fallback",nf.format(tot.fb),"langkah rantai gagal",[]]];
- $("#kpi").innerHTML=kp.map(([l,v,s,sp])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
+ const kp=[["Token hari ini",fn(tdA.tok+lvTok),`${tdA.runs} run`+(lvTok?` · +${fn(lvTok)} berjalan`:""),dtok,T("Token = input + output; cache dibaca terpisah (run selesai hari ini + worker berjalan)")],["Uptime hari ini",fd(dayUp[td]||0),"worker aktif",dup,T("Uptime = gabungan interval run hari ini, run paralel dihitung sekali")],["Token (rentang)",fn(tot.tok),`rata-rata ${fn(tot.tok/nd)}/hari`,dtok,T("Token = input + output; cache dibaca terpisah")],
+  ["Uptime (rentang)",fd(upTot),`rata-rata ${fd(upTot/nd)}/hari`,dup,T("Uptime = gabungan interval run, run paralel dihitung sekali")],["Waktu kerja",fd(tot.work),"jumlah durasi tiap worker",[],T("Waktu kerja = jumlah durasi tiap worker (run paralel dijumlahkan)")],["Run",nf.format(tot.runs),`${fails} gagal/timeout`,druns,T("Run = semua run selesai pada rentang aktif · klik untuk saring bukan SUCCESS")],
+  ["Sukses",tot.runs?Math.round(100*tot.ok/tot.runs)+"%":"-",`${tot.ok} dari ${tot.runs}`,[],T("Sukses = SUCCESS / semua run · klik untuk saring SUCCESS")],["Laju",fn(tpm)+"/mnt","token per menit kerja",[],T("Laju = token / menit kerja (aktif bila waktu kerja > 60 dtk)")],
+  ["Durasi rata-rata",fd(tot.runs?tot.work/tot.runs:0),`terlama ${fd(Math.max(0,...rs.map(r=>r.end-r.start)))}`,[],T("Durasi rata-rata = waktu kerja / semua run")],["Fallback",nf.format(tot.fb),"langkah rantai gagal",[],T("Fallback = langkah rantai yang gagal")]];
+ $("#kpi").innerHTML=kp.map(([l,v,s,sp,tp])=>`<div class="card kpi" tabindex="0" data-tip="${tp}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
  // live
  const lv=D.live.filter(liveOk),lvTxt=lv.length+" aktif";if($("#livet").textContent!==lvTxt)$("#livet").textContent=lvTxt;$("#liveb .dot").className="dot"+(lv.length?" on":"");
  const tdFail=todayRs.filter(r=>r.status!=="SUCCESS").length,limModels=new Set(S.model?[S.model]:[...D.runs.filter(r=>!S.project||r.project===S.project).map(r=>r.model),...lv.map(l=>l.model)]),limCnt=[...limModels].filter(modelLimited).length;
- const slHtml=`<span class="${lv.length?"ok":"mut"}"><i${lv.length?' class="pulse"':""} aria-hidden="true">${lv.length?"●":"○"}</i> <b>${lv.length}</b> berjalan</span><span class="sep" aria-hidden="true">·</span><span class="${limCnt?"warn":"mut"}">${limCnt?'<i aria-hidden="true">!</i> ':""}<b>${limCnt}</b> LIMIT</span><span class="sep" aria-hidden="true">·</span><span><i class="ok" aria-hidden="true">✓</i> <b>${tdA.runs}</b> selesai hari ini</span><span class="sep" aria-hidden="true">·</span><span class="${tdFail?"bad":"mut"}">${tdFail?'<i aria-hidden="true">✕</i> ':""}<b>${tdFail}</b> gagal</span><span class="sep" aria-hidden="true">·</span><span><b>${fn(tdA.tok+lvTok)}</b> token hari ini</span>`;
+ const slHtml=`<span class="${lv.length?"ok":"mut"}"><i${lv.length?' class="pulse"':""} aria-hidden="true">${lv.length?"●":"○"}</i> <b>${lv.length}</b> berjalan</span><span class="sep" aria-hidden="true">·</span><span class="${limCnt?"warn":"mut"} term" tabindex="0" data-tip="${T("LIMIT = model pada filter aktif yang kuotanya habis atau terkena batas")}">${limCnt?'<i aria-hidden="true">!</i> ':""}<b>${limCnt}</b> LIMIT</span><span class="sep" aria-hidden="true">·</span><span><i class="ok" aria-hidden="true">✓</i> <b>${tdA.runs}</b> selesai hari ini</span><span class="sep" aria-hidden="true">·</span><span class="${tdFail?"bad":"mut"}">${tdFail?'<i aria-hidden="true">✕</i> ':""}<b>${tdFail}</b> gagal</span><span class="sep" aria-hidden="true">·</span><span><b>${fn(tdA.tok+lvTok)}</b> token hari ini</span>`;
  if($("#statusline").innerHTML!==slHtml)$("#statusline").innerHTML=slHtml;
  $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
  // days chart
@@ -351,15 +359,16 @@ function render(){
    s+=`<g class="bar" data-id="${esc(r.id)}" data-tip="${T(r.project+" · "+r.task,mname(r.model)+(r.role?" · "+r.role:""),hm(r.start)+" → "+(r.live?"sekarang":hm(r.end))+" ("+fd(r.end-r.start)+")",r.live?"sedang berjalan":fn(r.tokens)+" token · "+r.status)}"><rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" fill="${colors[r.model]||"#999"}" opacity="${r.status==="SUCCESS"||r.live?1:.5}"/>${r.live?`<rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" class="stripe" fill="none"/>`:""}${w>70?`<text x="${x+5}" y="${y+12}" style="fill:#fff;font-size:10px">${esc(r.task.slice(0,Math.floor(w/6)))}</text>`:""}</g>`}
   $("#gantt").innerHTML=s+"</svg></div>"}
  // composition + issues
- const c=[["Input",tot.in,"#3b82f6"],["Output",tot.out,"#10b981"],["  ↳ thinking (bagian output)",tot.think,"#8b5cf6"]],cm=Math.max(1,tot.in+tot.out);
+ const c=[["Input",tot.in,"#3b82f6","Input = token prompt yang dikirim ke worker"],["Output",tot.out,"#10b981","Output = token respons worker (termasuk thinking)"],["  ↳ thinking (bagian output)",tot.think,"#8b5cf6","Thinking = token penalaran model (sudah termasuk di dalam Output)"]],cm=Math.max(1,tot.in+tot.out);
  $("#comp").innerHTML=tot.in+tot.out?`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot.in/cm}%;background:#3b82f6"></i><i style="width:${100*tot.out/cm}%;background:#10b981"></i></div>`+
-  c.map(([l,v,col])=>`<div class="row" style="justify-content:space-between"><span><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
-  `<div class="row" style="justify-content:space-between;margin-top:6px"><span><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:'<div class="empty">Belum ada rincian token.</div>';
+  c.map(([l,v,col,tp])=>`<div class="row" style="justify-content:space-between"><span tabindex="0" data-tip="${T(tp)}"><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
+  `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:'<div class="empty">Belum ada rincian token.</div>';
  const bad=rs.filter(r=>r.status!=="SUCCESS"||r.fb>0).sort((a,b)=>b.end-a.end).slice(0,12);
  $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada masalah pada rentang ini.</div>';
  // tables
+ const thTip=(k,c)=>{const h=k!=="runs"&&c==="in"?HTIP.comp:HTIP[c];return h?` tabindex="0" data-tip="${T(h)}"`:""};
  const mk=(el,key,rows,cols)=>{const[sk,sd]=S.sort[key];rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
-  $(el).innerHTML=`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}">${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>"};
+  $(el).innerHTML=`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>"};
  const comp=o=>{const t=Math.max(1,o.in+o.out);return o.in+o.out?`<div class="mini" data-tip="${T("Input "+fn(o.in),"Output "+fn(o.out),"Cache "+fn(o.cache))}"><i style="width:${100*o.in/t}%;background:#3b82f6"></i><i style="width:${100*o.out/t}%;background:#10b981"></i></div>`:""};
  const common=[["Token",o=>fn(o.tok),"tok","n"],["Rincian",comp,"in"],["Uptime",o=>fd(o.up),"up","n"],["Run",o=>o.runs,"runs","n"],["OK",o=>Math.round(100*o.ok/o.runs)+"%","ok","n"],["Rata²/run",o=>fn(o.tok/o.runs),"avg","n"]];
  const pa=agg(rs,r=>r.project),ma=agg(rs,r=>r.model);for(const o of[...pa,...ma])o.avg=o.tok/o.runs;
@@ -368,7 +377,7 @@ function render(){
  // runs
  const[rk,rd]=S.sort.runs,rows=rs.map(r=>({...r,dur:r.end-r.start,name:r.task})).sort((a,b)=>{const x=a[rk],y=b[rk];return(typeof x==="string"?x.localeCompare(y):x-y)*rd});
  const col=[["Selesai",r=>dk(r.end).slice(5)+" "+hm(r.end),"end"],["Workspace",r=>esc(r.project),"project"],["Task",r=>esc(r.task),"task"],["Model",r=>`<i class="sw" style="background:${colors[r.model]}"></i>${esc(mname(r.model))}`,"model"],["Status",r=>stPill(r.status==="SUCCESS"?"ok":"bad",r.status),"status"],["Token",r=>fn(r.tokens),"tokens","n"],["In",r=>r.usage?fn(r.usage.in):"","tokens","n"],["Out",r=>r.usage?fn(r.usage.out):"","tokens","n"],["Durasi",r=>fd(r.dur),"dur","n"],["Token/mnt",r=>r.dur>30?fn(r.tokens/(r.dur/60)):"","tokens","n"],["FB",r=>r.fb||"","fb","n"]];
- $("#truns").innerHTML=`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}">${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
+ $("#truns").innerHTML=`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
  $("#cnt").textContent=`${Math.min(S.limit,rows.length)} dari ${rows.length}`;$("#more").style.display=rows.length>S.limit?"":"none";
  // chips
  const act=[S.project&&["project",S.project],S.model&&["model",mname(S.model)],S.status&&["status",S.status],S.day&&["day",S.day],S.q&&["q",S.q]].filter(Boolean);
