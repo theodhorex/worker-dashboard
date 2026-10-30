@@ -259,6 +259,11 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 
 <script>
 "use strict";
+// The page re-renders on every SSE event, and most events leave most panels identical: skip DOM writes that would change nothing.
+// (A textContent write clears the memo, so "Memuat…" placeholders can never mask a later identical write.)
+(()=>{const P=Element.prototype,N=Node.prototype,d=Object.getOwnPropertyDescriptor(P,"innerHTML"),t=Object.getOwnPropertyDescriptor(N,"textContent");
+ Object.defineProperty(P,"innerHTML",{get:d.get,set(v){v=String(v);if(this.__h===v)return;this.__h=v;window.__writes=(window.__writes||0)+1;d.set.call(this,v)},configurable:true});
+ Object.defineProperty(N,"textContent",{get:t.get,set(v){this.__h=undefined;t.set.call(this,v)},configurable:true})})();
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtEmpty=(c,a)=>`<div class="empty">${esc(c)}${a?` <span class="mut">${esc(a)}</span>`:""}</div>`;
 const thSort=(grp,sObj,l,k,c="",tip="")=>{const s=sObj[grp]||[k,-1],on=s[0]===k;return`<th scope="col" data-s="${grp}:${k}" class="${c} ${on?"sorted"+(s[1]>0?" asc":""):""}" aria-sort="${on?(s[1]>0?"ascending":"descending"):"none"}"${tip?` data-tip="${tip}"`:""}>${l}</th>`};
@@ -635,7 +640,7 @@ function refreshDrawer(){if(!drawerId||!$("#drawer").classList.contains("open"))
  if(!lv&&drawerLive){drawerLive=false;openRun(drawerId,true);return}drawerLive=lv;if(lv&&Date.now()-drawerAt>3000)openRun(drawerId,true)}
 $("#fq").value=S.q;load();connect();setInterval(()=>{if(!rtOn)load()},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)disconnect();else{connect();load()}}); // tab tersembunyi tidak memperpanjang umur server
-setInterval(()=>{D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%5===0)scheduleRender()},1000);
+setInterval(()=>{D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%30===0)scheduleRender()},1000);
 
 // =================== Tab Kelola
 let CH=null,draft=null,dirty=false,kmsg=["",""],dragging=false,manErr=null;
