@@ -280,11 +280,12 @@ function refreshCatalog(force = false): Promise<void> {
 // come from the real /usage buckets (a group is limited when one of its buckets is at 0).
 const isAgyModel = (id: string) => /^(gemini|claude|gpt-oss)/.test(id);
 const agyGroup = (id: string) => (/^gemini-4-argon/.test(id) ? "Gemini 4 Argon" : /^gemini/.test(id) ? "Gemini Models" : "Claude and GPT models");
-function ocLimit(): { limited: boolean; since: number | null; lastOk: number | null } {
+function ocLimit(): { limited: boolean; since: number | null; lastOk: number | null; tokToday: number; tok7: number; tokens: number } {
   const v = data(), now = Date.now() / 1000;
+  const mine = (v.runs as Run[]).filter((r) => !isAgyModel(r.model)), tot = (f: (r: Run) => boolean) => mine.filter(f).reduce((a, r) => a + r.tokens, 0);
   const qAt = Math.max(0, ...(v.quotas as any[]).filter((q) => !isAgyModel(q.model)).map((q) => q.ts));
   const ok = Math.max(0, ...(v.runs as Run[]).filter((r) => r.status === "SUCCESS" && !isAgyModel(r.model)).map((r) => r.end));
-  return { limited: qAt > ok && now - qAt < 12 * 3600, since: qAt || null, lastOk: ok || null };
+  return { limited: qAt > ok && now - qAt < 12 * 3600, since: qAt || null, lastOk: ok || null, tokToday: tot((r) => day(r.end) === day(now)), tok7: tot((r) => r.end >= now - 7 * 86400), tokens: tot(() => true) };
 }
 function agyExhausted(id: string): number | null {
   const now = Date.now();
