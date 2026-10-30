@@ -139,10 +139,10 @@ every 1 s (only while a page is connected)
 
 - **Live Workers**: every running worker with its model, task, role, elapsed time, tokens so far, steps, and a last-activity clock that warns when a worker goes quiet
 - **Today And Range Cards**: tokens and uptime today, tokens and uptime over the range with a per-day average, time worked, run count and failures, success rate, tokens per minute, average and longest run, fallback count, each with a sparkline
-- **Per-Day Chart**: stacked bars per model for tokens, uptime or runs; click the legend to hide a model, click a bar to filter to that day
+- **Per-Day Chart**: stacked bars per model (or a single area line with value badges, via the Bars/Area switch) for tokens, uptime or runs; click the legend to hide a model, click a bar to filter to that day
 - **Hourly Heatmap**: 24 hours by 14 days of active minutes, with the daily total
 - **Timeline**: one day as bars on a time axis, coloured by model, faded when a run did not succeed, striped while it is still running
-- **Token Composition**: input, output, thinking and cache reads, with the share wasted in failed runs
+- **Token Composition**: a donut with the total in the centre and a valued legend: input, output, thinking and cache reads, with the share wasted in failed runs
 - **Issues And Fallbacks**: failed runs and runs the chain had to hand to the next model
 - **Run Details**: click any run for its metrics, the chain log, the files it changed, verification and the skills it used; a running worker refreshes every 3 seconds
 - **Claude Tab**: the token usage of Claude Code itself (the PM session and its subagents), read from its session transcripts: tokens today and over the range, output including thinking, cache reads, replies, sessions, subagent share, sessions active right now, a per-day chart by model, tables per model, project and session, and a bar comparing Claude's tokens with the workers' over the same range
@@ -155,7 +155,7 @@ every 1 s (only while a page is connected)
 - **Sleeps And Wakes**: with no page open the server runs no fixed timer, only an idle check (at most every 30 s, parsing the small ledger only when it changed); exits after ten idle minutes, restarts through a systemd path unit when the ledger changes
 - **Lean By Design**: one adaptive timer (1 s with a page open and a worker running, 2 s with a page only, none otherwise), payloads rebuilt only when their inputs change, Claude transcripts read in 1 MiB chunks with a persisted cache, quota probes at most every 15 minutes and never in parallel. Measure it with `./bench.sh`: server resident memory dropped from 52 to 43 MB with no page open and from 66 to 59 MB with one open (steady state), and CPU with a page open from 1.5-2.2% to about 0.2% (the first seconds after a page opens still cost a little more while the snapshot is built; Bun's empty server alone is 32 MB).
 - **Keyboard And Search**: `g p/l/k/c` switch tabs, `/` focuses search, `?` lists shortcuts; the search box takes free text or `model:glm status:failed project:x task:y role:z`; KPI cards click through to a filtered table and carry their formula in a tooltip; cards fold and remember it; the runs table has Compact/Full column presets and a filtered CSV export; the run drawer is grouped into Identity, Time, Token and worker detail sections.
-- **Light And Dark**: follows the system theme
+- **Light And Dark**: follows the system theme; purple accent on white cards, delta badges (vs yesterday or the previous period) on the summary cards, and Optimal/Stable/Warning pills for success rate in the model and workspace tables
 - **Collapsible Sidebar**: icon-only mode, remembered in the browser; on narrow screens it becomes a top bar
 - **CSV Export**: every run with tokens, breakdown, duration, fallbacks and files changed
 
