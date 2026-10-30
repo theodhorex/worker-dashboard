@@ -2,8 +2,8 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worker Dashboard</title>
 <style>
-:root{--bg:#f5f5fa;--card:#ffffff;--fg:#17172b;--mut:#6b6b80;--line:#e7e7f0;--hi:#f1eefc;--acc:#7c3aed;--acc-fg:#ffffff;--acc-soft:#f1eafe;--acc-strong:#6d28d9;--ok:#166534;--ok-t:#e7f6ec;--bad:#b91c1c;--bad-t:#fdecec;--warn:#92400e;--warn-t:#fef3e2;--info:#1d4ed8;--info-t:#e8effe;--heat:124,58,237;--c1:#7c3aed;--c2:#0e9f9f;--c3:#d97706;--c4:#2563eb;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:8px;--rc:10px}
-@media (prefers-color-scheme:dark){:root{--bg:#14131c;--card:#1c1b27;--fg:#ecebf5;--mut:#a3a2b8;--line:#2e2d3d;--hi:#262436;--acc:#a78bfa;--acc-fg:#17122b;--acc-soft:#2a2240;--acc-strong:#c4b5fd;--ok:#4ade80;--ok-t:#16301f;--bad:#f87171;--bad-t:#3a1d22;--warn:#fbbf24;--warn-t:#372b12;--info:#7aa7ff;--info-t:#1b2744;--heat:167,139,250;--c1:#8b5cf6;--c2:#12a594;--c3:#cc7f08;--c4:#3b82f6}}
+:root{--bg:#fafafa;--card:#ffffff;--fg:#0a0a0a;--mut:#6b6b6b;--line:#e4e4e4;--hi:#f4f4f4;--acc:#0a0a0a;--acc-fg:#ffffff;--acc-soft:#f1f1f1;--acc-strong:#0a0a0a;--ok:#166534;--ok-t:#e7f6ec;--bad:#b91c1c;--bad-t:#fdecec;--warn:#92400e;--warn-t:#fef3e2;--info:#1d4ed8;--info-t:#e8effe;--heat:10,10,10;--c1:#0a0a0a;--c2:#737373;--c3:#c4c4c4;--c4:#2563eb;--mono:"Geist Mono","JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:0px;--rc:0px}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#101010;--fg:#fafafa;--mut:#a3a3a3;--line:#262626;--hi:#1a1a1a;--acc:#fafafa;--acc-fg:#0a0a0a;--acc-soft:#1f1f1f;--acc-strong:#fafafa;--ok:#4ade80;--ok-t:#112a1a;--bad:#f87171;--bad-t:#331a1d;--warn:#fbbf24;--warn-t:#33270f;--info:#7aa7ff;--info-t:#1a2540;--heat:250,250,250;--c1:#fafafa;--c2:#a3a3a3;--c3:#525252;--c4:#3b82f6}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -155,6 +155,70 @@ body{font-feature-settings:"tnum" 1,"lnum" 1}
 .hlg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--mut)}.hlg i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(var(--heat),.15),rgba(var(--heat),1))}
 :root{color-scheme:light dark}
 #shape{margin-left:var(--s2)}
+
+/* ---- v3: bento monokrom (referensi shadcnblocks dashboard35: sudut persegi, garis tipis, mono) ---- */
+body{font-family:var(--mono);font-size:12.5px;letter-spacing:-.01em;background:var(--bg)}
+button,select,input{font-family:inherit}
+.card{border-radius:0;box-shadow:none;padding:var(--s4) 18px 18px}
+.card h2{gap:10px;align-items:center;font-size:13px;font-weight:600;color:var(--fg);margin:0 0 14px;text-transform:none;letter-spacing:0}
+.ci{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);background:var(--card);color:var(--mut);flex:none}
+.ht{display:flex;flex-direction:column;gap:1px;min-width:0}.ht small{font-size:11px;font-weight:400;color:var(--mut)}
+.pgt{font-size:20px;font-weight:700;text-transform:none;letter-spacing:-.02em}
+.pgsub{font-size:12px}
+#side{background:var(--card)}
+#tabs button{border-radius:0;color:var(--mut);font-weight:500}
+#tabs button:hover{background:var(--hi);color:var(--fg)}
+#tabs button.on{background:var(--fg);color:var(--card);font-weight:600}
+.chips button.on,.btn.pri{background:var(--fg);border-color:var(--fg);color:var(--card)}
+.chips button,.btn,select,input[type=search]{font-size:12px}
+.kpis{gap:0;background:var(--card);border-top:1px solid var(--line);border-left:1px solid var(--line);margin-bottom:var(--s3)}
+@media (min-width:1000px){#kpi{grid-template-columns:repeat(5,1fr)}}
+.kpis .card.kpi{border:0;box-shadow:inset -1px -1px 0 var(--line);padding:14px 16px 12px;background:var(--card)}
+.kpi .l{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:400;color:var(--mut)}
+.kpi .v{font-size:19px;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
+.kpi .s{font-size:11px}
+.kpi .dr{margin-top:6px}
+.kpi[role=button][aria-pressed=true]{outline:2px solid var(--fg);outline-offset:-2px}
+.dl,.pill{border-radius:3px;font-weight:600;font-family:var(--mono)}
+.dl{background:var(--hi);color:var(--fg)}.dl.ok{background:var(--ok-t);color:var(--ok)}.dl.bad{background:var(--bad-t);color:var(--bad)}.dl.nt{background:var(--hi);color:var(--mut)}
+.tag,.live-badge,.btn,.chips button,select,input[type=search],.sw,.mini,.dn{border-radius:0}
+.hl{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:2px 0 14px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.hv{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}.hs{color:var(--mut);font-size:12px}
+.lg2{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:11.5px}.lg2 i{width:9px;height:9px;display:inline-block}
+.bento3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.bento3>.card{display:flex;flex-direction:column}
+.fh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}.hl2{font-size:11px;letter-spacing:.08em;color:var(--mut);margin-top:2px}
+.ftg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ft{display:flex;gap:8px;border:1px solid var(--line);padding:8px 10px;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--hi) 5px 6px)}
+.ft i{width:3px;flex:none;align-self:stretch}.ft small{display:block;color:var(--mut);font-size:11px}.ft b{font-size:13px}
+.rr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:var(--card)}
+.rr:hover,.rr:focus-visible{background:var(--hi)}.rm{flex:1;min-width:0}.rm b,.rm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm small{color:var(--mut);font-size:11px}
+.ri{width:22px;height:22px;display:grid;place-items:center;flex:none;font-style:normal;font-size:12px;font-weight:700;border:1px solid currentColor}.ri.ok{color:var(--ok)}.ri.bad{color:var(--bad)}
+#recent{max-height:430px;overflow:auto}
+.lim>*{border-radius:0}
+th{font-weight:500;font-size:11.5px}
+table{font-size:12px}
+svg text{font-size:10px}
+.legend span{font-size:11.5px}
+.dnwrap .dn{flex:none}
+.pcard{padding-left:62px}
+.hlg i{border-radius:0}
+.st{border-radius:3px}.rt i,.dot{border-radius:0}
+@media (prefers-color-scheme:dark){.ft{background:repeating-linear-gradient(135deg,transparent 0 5px,#161616 5px 6px)}}
+.ci::before{content:'';width:15px;height:15px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ci[data-ic=chart]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
+.ci[data-ic=pulse]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E")}
+.ci[data-ic=funnel]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h18l-7 8v7l-4 2v-9z'/%3E%3C/svg%3E")}
+.ci[data-ic=pie]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9h9'/%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3C/svg%3E")}
+.ci[data-ic=list]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/%3E%3C/svg%3E")}
+.ci[data-ic=gauge]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 14l4-4'/%3E%3Cpath d='M3.3 17a10 10 0 1 1 17.4 0'/%3E%3C/svg%3E")}
+.ci[data-ic=grid]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Crect x='14' y='14' width='7' height='7'/%3E%3C/svg%3E")}
+.ci[data-ic=clock]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+.ci[data-ic=alert]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2z'/%3E%3Cpath d='M12 10v5M12 18h.01'/%3E%3C/svg%3E")}
+.ci[data-ic=dir]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E")}
+.ci[data-ic=cpu]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12'/%3E%3Cpath d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/%3E%3C/svg%3E")}
+.ci[data-ic=table]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16'/%3E%3Cpath d='M3 10h18M9 4v16'/%3E%3C/svg%3E")}
+.ci[data-ic=trophy]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3'/%3E%3C/svg%3E")}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
@@ -193,28 +257,31 @@ body{font-feature-settings:"tnum" 1,"lnum" 1}
 <div id="statusline" role="status" aria-live="polite"></div>
 <div class="grid kpis" id="kpi"></div>
 
-<div class="card" style="margin-bottom:12px"><h2>Kuota penyedia <span class="sp"></span><button class="btn sm" id="limref">Perbarui</button></h2><div class="lim" id="limits"></div></div>
+<div class="card" id="c-days"><h2><span class="ci" data-ic="chart"></span><span class="ht">Per hari<small>Tren per hari, banding dengan periode sebelumnya</small></span> <span class="sp"></span><span class="chips" id="metric" role="group" aria-label="Metrik grafik"><button data-tip="Token = input + output; cache dibaca terpisah" data-m="tokens" class="on">Token</button><button data-tip="Uptime = gabungan interval run, run paralel dihitung sekali" data-m="up">Uptime</button><button data-tip="Run = jumlah run selesai per hari" data-m="runs">Run</button></span><span class="chips" id="shape" role="group" aria-label="Bentuk grafik"><button data-sh="cmp">Banding</button><button data-sh="bar">Batang</button><button data-sh="area">Area</button></span></h2><div class="hl" id="dhead"></div><div id="days"></div><div class="legend" id="dleg"></div></div>
 
-<div class="card" style="margin-bottom:12px"><h2>Sedang berjalan <span class="sp"></span></h2><div class="scroll" id="live"></div></div>
+<div class="card"><h2><span class="ci" data-ic="pulse"></span><span class="ht">Sedang berjalan<small>Worker yang aktif sekarang</small></span> <span class="sp"></span></h2><div class="scroll" id="live"></div></div>
 
-<div class="grid two">
- <div class="card"><h2>Per hari <span class="sp"></span><span class="chips" id="metric" role="group" aria-label="Metrik grafik"><button data-tip="Token = input + output; cache dibaca terpisah" data-m="tokens" class="on">Token</button><button data-tip="Uptime = gabungan interval run, run paralel dihitung sekali" data-m="up">Uptime</button><button data-tip="Run = jumlah run selesai per hari" data-m="runs">Run</button></span><span class="chips" id="shape" role="group" aria-label="Bentuk grafik"><button data-sh="bar" class="on">Batang</button><button data-sh="area">Area</button></span></h2><div id="days"></div><div class="legend" id="dleg"></div></div>
- <div class="card"><h2>Aktivitas per jam (menit aktif)</h2><div id="heat"></div></div>
-</div>
-
-<div class="card" style="margin-bottom:12px"><h2>Timeline <span class="sp"></span><select id="gday" aria-label="Tanggal timeline"></select></h2><div id="gantt"></div></div>
-
-<div class="grid two">
- <div class="card"><h2>Komposisi token</h2><div id="comp"></div></div>
- <div class="card"><h2>Masalah &amp; fallback</h2><div class="scroll" id="issues"></div></div>
+<div class="bento3">
+ <div class="card"><h2><span class="ci" data-ic="funnel"></span><span class="ht">Funnel run<small>Semua run, sukses, sukses tanpa fallback</small></span> <span class="sp"></span></h2><div id="funnel"></div></div>
+ <div class="card"><h2><span class="ci" data-ic="pie"></span><span class="ht">Komposisi token<small>Input, output, thinking, cache</small></span> <span class="sp"></span></h2><div id="comp"></div></div>
+ <div class="card"><h2><span class="ci" data-ic="list"></span><span class="ht">Run terbaru<small>Aktivitas run terakhir</small></span> <span class="sp"></span></h2><div id="recent"></div></div>
 </div>
 
 <div class="grid two">
- <div class="card"><h2>Per workspace</h2><div class="scroll" id="tproj"></div></div>
- <div class="card"><h2>Per model</h2><div class="scroll" id="tmod"></div></div>
+ <div class="card"><h2><span class="ci" data-ic="gauge"></span><span class="ht">Kuota penyedia<small>Sisa kuota tiap penyedia</small></span> <span class="sp"></span><button class="btn sm" id="limref">Perbarui</button></h2><div class="lim" id="limits"></div></div>
+ <div class="card"><h2><span class="ci" data-ic="grid"></span><span class="ht">Aktivitas per jam<small>Menit aktif per jam, 14 hari terakhir</small></span> <span class="sp"></span></h2><div id="heat"></div></div>
 </div>
 
-<div class="card"><h2>Semua run <span class="sp"></span><span class="chips" id="colpre" role="group" aria-label="Preset kolom"><button type="button" data-col="ringkas">Ringkas</button><button type="button" data-col="lengkap" class="on">Lengkap</button></span><span class="mut" id="cnt"></span></h2><div class="scroll" id="truns"></div><div class="row" style="margin-top:8px"><button class="btn" id="more">Tampilkan lebih banyak</button></div></div>
+<div class="card"><h2><span class="ci" data-ic="clock"></span><span class="ht">Timeline<small>Run pada satu hari</small></span> <span class="sp"></span><select id="gday" aria-label="Tanggal timeline"></select></h2><div id="gantt"></div></div>
+
+<div class="grid two">
+ <div class="card"><h2><span class="ci" data-ic="alert"></span><span class="ht">Masalah &amp; fallback<small>Run gagal dan langkah fallback</small></span> <span class="sp"></span></h2><div class="scroll" id="issues"></div></div>
+ <div class="card"><h2><span class="ci" data-ic="dir"></span><span class="ht">Per workspace<small>Token dan keberhasilan per workspace</small></span> <span class="sp"></span></h2><div class="scroll" id="tproj"></div></div>
+</div>
+
+<div class="card"><h2><span class="ci" data-ic="cpu"></span><span class="ht">Per model<small>Token dan keberhasilan per model</small></span> <span class="sp"></span></h2><div class="scroll" id="tmod"></div></div>
+
+<div class="card"><h2><span class="ci" data-ic="table"></span><span class="ht">Semua run<small>Seluruh riwayat run</small></span> <span class="sp"></span><span class="chips" id="colpre" role="group" aria-label="Preset kolom"><button type="button" data-col="ringkas">Ringkas</button><button type="button" data-col="lengkap" class="on">Lengkap</button></span><span class="mut" id="cnt"></span></h2><div class="scroll" id="truns"></div><div class="row" style="margin-top:8px"><button class="btn" id="more">Tampilkan lebih banyak</button></div></div>
 </main>
 
 <main id="v-leaderboard" hidden>
@@ -303,7 +370,7 @@ const CODE={"deepseek-v4.1-flash-free":"Forge · DeepSeek","glm-5.3-flash-free":
 const mname=m=>CODE[m]||m;
 const PAL=["#3b82f6","#f59e0b","#10b981","#ef4444","#8b5cf6","#ec4899","#14b8a6","#84cc16","#a3a3a3"];
 let D={runs:[],live:[],now:Date.now()/1000}, colors={};
-const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",shape:"bar",hide:[],cols:"lengkap",sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},cSort:{mod:["tok",-1],proj:["tok",-1],sess:["last",-1]},limit:40};
+const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",shape:"cmp",hide:[],cols:"lengkap",sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},cSort:{mod:["tok",-1],proj:["tok",-1],sess:["last",-1]},limit:40};
  try{Object.assign(s,JSON.parse(localStorage.getItem("wd")||"{}"))}catch{}; s.cols=s.cols||"lengkap"; s.cSort=s.cSort||{mod:["tok",-1],proj:["tok",-1],sess:["last",-1]}; s.limit=40; return s})();
 const save=()=>{try{localStorage.setItem("wd",JSON.stringify(S))}catch{}};
 
@@ -378,7 +445,7 @@ function spark(vals,w=120,h=26){if(vals.length<2)return"";const mx=Math.max(...v
 
 function donutSvg(parts,center){const R=42,C=2*Math.PI*R,tot=parts.reduce((a,p)=>a+p[0],0)||1;let off=0,g="";
  for(const[v,col,l]of parts){if(v<=0)continue;const len=Math.max(0,v/tot*C-2);g+=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${l}</title></circle>`;off+=v/tot*C}
- return`<svg class="dn" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Komposisi token"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--hi)" stroke-width="14"/>${g}<text x="60" y="58" text-anchor="middle" style="fill:var(--fg);font-size:15px;font-weight:750;font-family:inherit">${center}</text><text x="60" y="73" text-anchor="middle" style="font-size:9px;font-family:inherit">total</text></svg>`}
+ return`<svg class="dn" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Komposisi token"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--hi)" stroke-width="14"/>${g}<text x="60" y="58" text-anchor="middle" style="fill:var(--fg);font-size:11.5px;font-weight:700;font-family:var(--mono)">${center}</text><text x="60" y="73" text-anchor="middle" style="font-size:9px;font-family:inherit">total</text></svg>`}
 // ---------- render
 function render(){
  const rs=filt(), now=D.now, byDay=agg(rs,r=>dk(r.end)).sort((a,b)=>a.k.localeCompare(b.k));
@@ -410,14 +477,21 @@ function render(){
  const M=S.metric, val=d=>M==="tokens"?d.tok:M==="up"?(dayUp[d.k]||0):d.runs, fmt=M==="tokens"?fn:M==="up"?fd:nf.format.bind(nf);
  const models=[...new Set(rs.map(r=>r.model))];
  $("#dleg").innerHTML=models.map(m=>`<span data-hide="${esc(m)}" class="${S.hide.includes(m)?"off":""}"><i class="sw" style="background:${colors[m]}"></i>${esc(mname(m))}</span>`).join("");
- const W=Math.max(520,byDay.length*38+50),H=210,pl=58,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
+ const W=Math.max(520,byDay.length*38+50,($("#days").clientWidth||0)-2),H=210,pl=58,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
  const per=d=>models.filter(m=>!S.hide.includes(m)).map(m=>{const x=rs.filter(r=>dk(r.end)===d.k&&r.model===m);return[m,M==="tokens"?x.reduce((a,r)=>a+r.tokens,0):M==="runs"?x.length:0]});
- const vals=byDay.map(d=>M==="up"?(dayUp[d.k]||0):per(d).reduce((a,[,v])=>a+v,0)),mx=Math.max(1,...vals);
- let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
- for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fmt(mx*i/4)}</text>`}
+ const vals=byDay.map(d=>M==="up"?(dayUp[d.k]||0):per(d).reduce((a,[,v])=>a+v,0));
+ const dayBack=(k,n)=>{const d=new Date(k+"T12:00:00");d.setDate(d.getDate()-n);return d.toLocaleDateString("sv-SE")};
+ const pMap=new Map(S.days>=3650?[]:agg(D.runs.filter(r=>(!S.project||r.project===S.project)&&(!S.model||r.model===S.model)&&r.end>=cutS-S.days*86400&&r.end<cutS),r=>dk(r.end)).map(o=>[o.k,M==="tokens"?o.tok:M==="up"?o.up:o.runs]));
+ const pv=byDay.map(d=>pMap.get(dayBack(d.k,S.days))||0), cmp=S.shape==="cmp"&&S.days<3650;
+ const mx=Math.max(1,...vals,...(cmp?pv:[]));$("#dleg").hidden=cmp||S.shape==="area";
+ {const cT=vals.reduce((a,v)=>a+v,0),pT=[...pMap.values()].reduce((a,v)=>a+v,0);
+  $("#dhead").innerHTML=`<div class="hv">${fmt(cT)}</div>`+(S.days<3650?`<div class="hs">vs ${fmt(pT)} periode sebelumnya</div>${dlb([cT,pT,0,"periode sebelumnya"]).replace(/<span class="dlw">.*$/,"")}`:"")+`<span class="sp"></span><span class="lg2"><i style="background:var(--fg)"></i>Sekarang</span>${S.days<3650?'<span class="lg2"><i style="background:var(--c3)"></i>Sebelumnya</span>':""}`}
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
+ for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fmt(mx*i/4)}</text>`}
  byDay.forEach((d,i)=>{const x=pl+i*((W-pl)/byDay.length)+3;let y=H-pb;const ch=H-pt-pb;
   const tipD=T(d.k,`Token: ${fn(d.tok)}`,`Uptime: ${fd(dayUp[d.k]||0)}`,`Run: ${d.runs} (${d.ok} OK)`,`Waktu kerja: ${fd(d.work)}`);
-  if(M==="up"){const h=ch*(dayUp[d.k]||0)/mx;g+=`<rect class="bar" x="${x}" y="${y-h}" width="${bw}" height="${h}" rx="3" fill="var(--acc)" data-day="${d.k}" data-tip="${tipD}"/>`}
+  if(cmp){const hw=Math.max(3,bw/2-1),hc=ch*vals[i]/mx,hp=ch*pv[i]/mx,tp=T(d.k,`Sekarang: ${fmt(vals[i])}`,`Sebelumnya (${dayBack(d.k,S.days)}): ${fmt(pv[i])}`);g+=`<rect class="bar" x="${x}" y="${H-pb-hp}" width="${hw}" height="${hp}" fill="var(--c3)" data-day="${d.k}" data-tip="${tp}"/><rect class="bar" x="${x+hw+2}" y="${H-pb-hc}" width="${hw}" height="${hc}" fill="var(--fg)" data-day="${d.k}" data-tip="${tp}"/>`}
+  else if(M==="up"){const h=ch*(dayUp[d.k]||0)/mx;g+=`<rect class="bar" x="${x}" y="${y-h}" width="${bw}" height="${h}" rx="3" fill="var(--acc)" data-day="${d.k}" data-tip="${tipD}"/>`}
   else for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${colors[m]}" stroke="var(--card)" stroke-width="1.5" data-day="${d.k}" data-tip="${T(d.k,mname(m),M==="tokens"?fn(v)+" token":v+" run")}"/>`}
   if(S.day===d.k)g+=`<rect x="${x-2}" y="${pt}" width="${bw+4}" height="${H-pt-pb}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2"/>`;
   g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.k.slice(5)}</text>`});
@@ -425,7 +499,7 @@ function render(){
   g=g.replace(/<rect class="bar"(?:"[^"]*"|[^>"])*\/>/g,"").replace(/<rect x="[^"]*" y="\d+" width="[^"]*" height="[^"]*" fill="none" stroke="var\(--acc\)"[^>]*\/>/,"");
   g+=`<defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><polygon points="${sx(0).toFixed(1)},${H-pb} ${pts.join(" ")} ${sx(n-1).toFixed(1)},${H-pb}" fill="url(#ag)"/><polyline points="${pts.join(" ")}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>`;
   byDay.forEach((d,i)=>{const cx=sx(i),cy=sy(vals[i]);g+=`<circle class="bar" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="var(--card)" stroke="var(--acc)" stroke-width="2" data-day="${d.k}" data-tip="${T(d.k,fmt(vals[i]),`Token: ${fn(d.tok)}`,`Uptime: ${fd(dayUp[d.k]||0)}`,`Run: ${d.runs} (${d.ok} OK)`)}"/>`});
-  for(const i of new Set([mi,n-1])){const cx=sx(i),cy=sy(vals[i]),t=fmt(vals[i]),w=t.length*6.4+12,bx=Math.min(W-w,Math.max(pl,cx-w/2)),by=cy-26<0?cy+8:cy-26;g+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w.toFixed(1)}" height="17" rx="5" fill="#17172b"/><text x="${(bx+w/2).toFixed(1)}" y="${by+12.5}" text-anchor="middle" style="fill:#fff;font-weight:650;font-size:10.5px">${t}</text>`}}
+  for(const i of new Set([mi,n-1])){const cx=sx(i),cy=sy(vals[i]),t=fmt(vals[i]),w=t.length*6.4+12,bx=Math.min(W-w,Math.max(pl,cx-w/2)),by=cy-26<0?cy+8:cy-26;g+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w.toFixed(1)}" height="17" rx="5" fill="var(--fg)"/><text x="${(bx+w/2).toFixed(1)}" y="${by+12.5}" text-anchor="middle" style="fill:var(--card);font-weight:650;font-size:10.5px">${t}</text>`}}
  $("#days").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:fmtEmpty("Tidak ada data pada rentang ini.","Perluas rentang waktu di atas.");
  // heatmap
  const hdays=Object.keys(hb).sort().slice(-14);let h2=`<div class="scroll"><table style="border-collapse:separate;border-spacing:2px"><tr><th></th>`+[...Array(24).keys()].map(h=>`<th style="padding:0;font-size:10px;text-align:center;cursor:default">${h%3?"":h}</th>`).join("")+`<th class="n">Total</th></tr>`;
@@ -452,6 +526,14 @@ function render(){
  $("#comp").innerHTML=tot.in+tot.out?`<div class="dnwrap">${donutSvg([[tot.in,"var(--c1)","Input"],[Math.max(0,tot.out-tot.think),"var(--c2)","Output"],[Math.min(tot.think,tot.out),"var(--c3)","Thinking"]],fn(tot.in+tot.out))}`+`<div class="dlg">`+
   c.map(([l,v,col,tp])=>`<div class="row" style="justify-content:space-between"><span tabindex="0" data-tip="${T(tp)}"><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
   `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div></div></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:fmtEmpty("Belum ada rincian token.","Rincian token dicatat saat worker selesai.");
+ {const N=tot.runs,okN=tot.ok,nofb=rs.filter(r=>r.status==="SUCCESS"&&!r.fb).length,fl=N-okN,pc=v=>N?Math.round(100*v/N):0;
+  if(!N)$("#funnel").innerHTML=fmtEmpty("Belum ada run pada rentang ini.","Funnel muncul setelah ada run selesai.");
+  else{const W=280,wd=[W,Math.max(34,W*okN/N),Math.max(22,W*nofb/N)],wl=Math.max(12,wd[2]*.55),sh=50,cs=["var(--c1)","var(--c2)","var(--c3)"],cx=150,P=(top,bot,y)=>`${cx-top/2},${y} ${cx+top/2},${y} ${cx+bot/2},${y+sh} ${cx-bot/2},${y+sh}`;
+   const fsv=`<svg viewBox="0 0 300 ${sh*3+8}" width="100%" role="img" aria-label="Funnel run">${[0,1,2].map(i=>`<polygon points="${P(wd[i],i<2?wd[i+1]:wl,i*sh+2)}" fill="${cs[i]}" stroke="var(--card)" stroke-width="2"/>`).join("")}</svg>`;
+   const tile=(l,v,p,c,tp)=>`<div class="ft" tabindex="0" data-tip="${T(tp)}"><i style="background:${c}"></i><div><small>${l}</small><b>${nf.format(v)} <span class="mut">${p}%</span></b></div></div>`;
+   $("#funnel").innerHTML=`<div class="fh"><div><div class="hv">${pc(okN)}%</div><div class="hl2">SUKSES</div></div>${dlb([pr(tot),pvA&&pr(pvA),1,"periode sebelumnya"]).replace(/<span class="dlw">.*$/,"")}</div>${fsv}<div class="ftg">${tile("Semua run",N,100,"var(--c1)","Semua run selesai pada rentang aktif")}${tile("SUCCESS",okN,pc(okN),"var(--c2)","Run berstatus SUCCESS")}${tile("Tanpa fallback",nofb,pc(nofb),"var(--c3)","SUCCESS dan tidak memakai langkah fallback")}${tile("Gagal/timeout",fl,pc(fl),"var(--bad)","Run bukan SUCCESS")}</div>`}}
+ {const rc=rs.slice().sort((a,b)=>b.end-a.end).slice(0,8);
+  $("#recent").innerHTML=rc.length?rc.map(r=>{const o=r.status==="SUCCESS";return`<div class="rr" data-id="${esc(r.id)}" tabindex="0"><i class="ri ${o?"ok":"bad"}" aria-hidden="true">${o?"✓":"✕"}</i><div class="rm"><b>${esc(r.task)}</b><small>${esc(mname(r.model))} · ${esc(r.status)}${r.fb?" · "+r.fb+" fallback":""}</small></div><span class="mut">${ago(Math.max(0,now-r.end))}</span></div>`}).join(""):fmtEmpty("Belum ada run.","Run muncul setelah worker selesai.")}
  const bad=rs.filter(r=>r.status!=="SUCCESS"||r.fb>0).sort((a,b)=>b.end-a.end).slice(0,12);
  $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Tidak ada masalah pada rentang ini.","Semua run sukses tanpa fallback.");
  // tables
@@ -685,6 +767,9 @@ function refreshDrawer(){if(!drawerId||!$("#drawer").classList.contains("open"))
  if(!lv&&drawerLive){drawerLive=false;openRun(drawerId,true);return}drawerLive=lv;if(lv&&Date.now()-drawerAt>3000)openRun(drawerId,true)}
 $("#fq").value=S.q;load();connect();setInterval(()=>{if(!rtOn)load()},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)disconnect();else{connect();load()}}); // tab tersembunyi tidak memperpanjang umur server
+
+{const MAP={lbtable:"table",kroles:"list",kmodels:"cpu",clive:"pulse",ccmp:"chart",cmod:"cpu",cproj:"dir",csess:"table",cdays:"chart"};
+ document.querySelectorAll(".card>h2").forEach(h=>{if(h.querySelector(".ci"))return;const c=h.closest(".card"),id=[...c.querySelectorAll("[id]")].map(e=>e.id).find(i=>MAP[i]),e=document.createElement("span"),f=h.querySelector(":scope>button.fold");e.className="ci";e.dataset.ic=MAP[id]||"grid";f?f.after(e):h.prepend(e)})}
 setInterval(()=>{if(document.hidden)return;D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%30===0)scheduleRender()},1000);
 
 // =================== Tab Kelola
@@ -798,7 +883,7 @@ function renderLb(){
  $("#lbpod").innerHTML=overall.slice(0,3).map((o,i)=>`<div class="card pcard" role="button" tabindex="0" data-lb="${esc(o.k)}" data-tip="${T("Juara umum #"+(i+1)+": rumus Borda (peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan)","Klik untuk melihat di Pantau")}"><span class="medal" style="background:${MEDAL[i]}">${i+1}</span><div style="font-size:15px"><b>${esc(label(o.k))}</b>${o.live?" "+stPill("run","bekerja"):""}</div><div class="mut"><span class="term" tabindex="0" data-tip="${T("Rumus Borda: peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan")}">Skor ${o.score}</span> · ${LBM.map(m=>"#"+o.rank[m.k]+" "+m.short).join(" · ")}</div><div class="pmet"><div><b>${nf.format(o.ok)}</b><span class="term" tabindex="0" data-tip="${T("Kontribusi: tugas = run SUCCESS (satu tugas satu run sukses)")}">tugas selesai</span></div><div><b>${fd(o.up)}</b><span class="term" tabindex="0" data-tip="${T("Uptime kerja nyata = gabungan run sukses dan berjalan")}">uptime kerja</span></div><div><b>${fn(o.tok)}</b><span class="term" tabindex="0" data-tip="${T("Token terpakai = total token termasuk di run gagal")}">token</span></div><div><b>${nf.format(o.files)}</b><span class="term" tabindex="0" data-tip="${T("Berkas diubah dari seksi Files changed di laporan, bukan git diff")}">berkas diubah</span></div></div></div>`).join("");
  $("#lbboards").innerHTML=LBM.map(m=>{const top=m.sorted.slice(0,8),mx=Math.max(1,m.val(top[0]));
   const extra=m.k==="up"?"Terbuang = waktu dinding dari run gagal / timeout":m.k==="tok"?"Terbuang = token yang dihabiskan di run gagal":m.k==="done"?"Kontribusi: tugas = run SUCCESS; berkas dari Files changed di laporan, bukan git diff":"Kerja = total run termasuk gagal";
-  return`<div class="card"><h2><span class="term" tabindex="0" data-tip="${esc(m.tip)}">${m.t}</span>${m.sorted.length>8?` <span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${m.sorted.length} peserta</span>`:""}</h2>`+top.map((o,i)=>`<div class="lbrow" role="button" tabindex="0" data-lb="${esc(o.k)}" data-tip="${T(label(o.k),m.fmt(o),m.sub(o),extra)}"><span class="medal sm" style="background:${i<3?MEDAL[i]:"var(--hi)"};color:${i<3?"#fff":"var(--mut)"}">${i+1}</span><span class="ln"><b><i class="sw" style="background:${color(o)}"></i>${esc(label(o.k))}${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</b><span class="lsub">${esc(m.sub(o))}</span></span><span class="track"><i style="width:${100*m.val(o)/mx}%;background:${color(o)}"></i></span><b class="lv">${m.fmt(o)}</b></div>`).join("")+"</div>"}).join("");
+  return`<div class="card"><h2><span class="ci" data-ic="trophy"></span><span class="term" tabindex="0" data-tip="${esc(m.tip)}">${m.t}</span>${m.sorted.length>8?` <span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${m.sorted.length} peserta</span>`:""}</h2>`+top.map((o,i)=>`<div class="lbrow" role="button" tabindex="0" data-lb="${esc(o.k)}" data-tip="${T(label(o.k),m.fmt(o),m.sub(o),extra)}"><span class="medal sm" style="background:${i<3?MEDAL[i]:"var(--hi)"};color:${i<3?"#fff":"var(--mut)"}">${i+1}</span><span class="ln"><b><i class="sw" style="background:${color(o)}"></i>${esc(label(o.k))}${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</b><span class="lsub">${esc(m.sub(o))}</span></span><span class="track"><i style="width:${100*m.val(o)/mx}%;background:${color(o)}"></i></span><b class="lv">${m.fmt(o)}</b></div>`).join("")+"</div>"}).join("");
  syncFold($("#lbboards"));
  const rk=(o,k,txt)=>`${txt}<span class="rk">#${o.rank[k]}</span>`;
  $("#lbtable").innerHTML=`<table><thead><tr><th>#</th><th>${by==="model"?"Model":"Workspace"}</th><th class="n" data-tip="${T("Rumus Borda: peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan")}">Skor</th><th class="n" data-tip="${T("Paling banyak bekerja = total run yang dikerjakan")}">Run</th><th class="n" data-tip="${T("Uptime kerja nyata = gabungan run SUCCESS dan berjalan")}">Uptime kerja</th><th class="n" data-tip="${T("Token terpakai = total token termasuk di run gagal")}">Token</th><th class="n" data-tip="${T("Kontribusi: tugas = run SUCCESS (satu tugas satu run sukses)")}">Tugas selesai</th><th class="n" data-tip="${T("Berkas diubah dari seksi Files changed di laporan, bukan git diff")}">Berkas</th><th class="n" data-tip="${T("Persentase sukses = run SUCCESS / run selesai")}">Sukses</th><th class="n" data-tip="${T("Waktu terbuang di run gagal / timeout")}">Waktu terbuang</th><th class="n" data-tip="${T("Token terbuang = persen token di run gagal")}">Token terbuang</th><th class="n" data-tip="${T("Rata-rata token per tugas selesai (run SUCCESS)")}">Token/tugas</th></tr></thead><tbody>`+overall.map((o,i)=>`<tr data-lb="${esc(o.k)}" tabindex="0"><td>${i+1}</td><td><i class="sw" style="background:${color(o)}"></i><b>${esc(label(o.k))}</b>${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</td><td class="n">${o.score}</td><td class="n">${rk(o,"runs",nf.format(o.runs))}</td><td class="n">${rk(o,"up",fd(o.up))}</td><td class="n">${rk(o,"tok",fn(o.tok))}</td><td class="n">${rk(o,"done",nf.format(o.ok))}</td><td class="n">${nf.format(o.files)}</td><td class="n">${okPill(Math.round(100*o.ok/Math.max(1,o.runs-o.live)))}</td><td class="n">${fd(o.waste)}</td><td class="n">${o.tok?Math.round(100*o.tokWaste/o.tok)+"%":"-"}</td><td class="n">${o.ok?fn(o.tok/o.ok):"-"}</td></tr>`).join("")+"</tbody></table>";
@@ -851,8 +936,8 @@ function renderClaude(){
  const per=d=>models.filter(m=>!hid.includes(m)).map(m=>[m,sum(rows.filter(r=>r.d===d&&r.m===m),mv)]);
  const vals=byDay.map(d=>per(d).reduce((a,[,v])=>a+v,0)),mx=Math.max(1,...vals);
  $("#cleg").innerHTML=models.map(m=>`<span data-chide="${esc(m)}" class="${hid.includes(m)?"off":""}"><i class="sw" style="background:${mc(m)}"></i>${esc(cname(m))}</span>`).join("");
- const W=Math.max(520,byDay.length*38+50),H=200,pl=44,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
- let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
+ const W=Math.max(520,byDay.length*38+50,($("#cdays").clientWidth||0)-2),H=200,pl=58,pb=22,pt=8,bw=Math.min(40,(W-pl)/Math.max(1,byDay.length)-6);
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,520)}px" role="img" aria-label="Grafik per hari">`;
  for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${fn(mx*i/4)}</text>`}
  byDay.forEach((d,i)=>{const x=pl+i*((W-pl)/byDay.length)+3;let y=H-pb;const ch=H-pt-pb;
   for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${mc(m)}" data-tip="${T(d,cname(m),M==="msg"?v+" balasan":fn(v)+" token")}"/>`}
