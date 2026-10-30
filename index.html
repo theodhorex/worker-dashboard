@@ -360,9 +360,59 @@ svg text{font-size:10px}
 #crng button:focus-visible,#cmetric button:focus-visible,#cmore:focus-visible{outline:2px solid var(--fg);outline-offset:2px;position:relative;z-index:2}
 #crng button.on,#cmetric button.on{background:var(--fg);color:var(--card);border-color:var(--fg);font-weight:600}
 #v-claude .grid.two{align-items:start}
+/* ---- T7e: poles shell monokrom ---- */
+.brand{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;padding:var(--s1) var(--s2) 14px;white-space:nowrap;color:var(--fg)}
+.brand .brand-ic{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);background:var(--card);color:var(--fg);flex:none;box-sizing:border-box}
+#tabs button{border-radius:0;font-family:var(--mono);font-size:12.5px;font-weight:500;gap:10px}
+#tabs svg{width:16px;height:16px;flex:none}
+.rt{font-family:var(--mono);font-size:11px}
+.rt i{width:7px;height:7px;border-radius:0;flex:none}
+.side-foot{font-family:var(--mono);font-size:11px}
+.side-foot .live-badge{border-radius:0;font-family:var(--mono);font-size:11px;min-height:26px;height:26px;box-sizing:border-box}
+.side-foot .live-badge .dot,#liveb .dot{width:7px;height:7px;border-radius:0;flex:none}
+.side-foot .btn,#lang,#kbtrig,#collapse{border-radius:0;font-family:var(--mono);font-size:11px;min-height:26px;height:26px;padding:0 8px;box-sizing:border-box}
+/* Step 2: Toolbar header & pgt */
+header{position:sticky;top:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:0;padding:8px;margin-bottom:var(--s3)}
+header .row{gap:8px;align-items:center}
+header .chips button,header select,header input,header .btn{height:28px;min-height:28px;box-sizing:border-box;font-family:var(--mono);font-size:12px;border-radius:0;border:1px solid var(--line);padding:0 8px;margin:0}
+header .chips{display:inline-flex;gap:0}
+header .chips button{margin-left:-1px}
+header .chips button:first-child{margin-left:0}
+header .chips button.on{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:600}
+header #upd{font-family:var(--mono);font-size:11.5px;color:var(--mut)}
+#chipsel:empty{display:none}
+#chipsel{margin-top:6px;gap:6px}
+#chipsel .tag.btn{height:24px;min-height:24px;border-radius:0;font-family:var(--mono);font-size:11px;padding:0 6px}
+.pgt{font-family:var(--mono);font-size:20px;font-weight:700;text-transform:none;letter-spacing:-.02em}
+.pgsub{font-family:var(--mono);font-size:12px}
+/* Step 3: #statusline */
+#statusline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;margin-bottom:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:0;font-family:var(--mono);font-size:12px}
+#statusline .sep{display:inline-block;width:1px;height:12px;background:var(--line);color:transparent;font-size:0;vertical-align:middle;margin:0 4px;overflow:hidden}
+#statusline b{font-weight:700}
+/* Step 4: Tooltip #tip & Drawer #drawer */
+#tip{position:fixed;pointer-events:auto;z-index:50;background:var(--fg);color:var(--card);border:1px solid var(--line);border-radius:0;padding:6px 10px;font-family:var(--mono);font-size:11.5px;line-height:1.4;max-width:340px;box-shadow:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);border-left:1px solid var(--line);z-index:40;transform:translateX(102%);transition:transform .18s;overflow-y:auto;padding:var(--s4);box-shadow:none;font-family:var(--mono)}
+#drawer h3,#drawer b,#drawer summary{font-family:var(--mono)}
+#drawer #dx{border-radius:0;font-family:var(--mono);height:26px;min-height:26px;padding:0 8px;box-sizing:border-box}
+.kv{display:grid;grid-template-columns:116px 1fr;gap:4px 10px;font-family:var(--mono);font-size:12px}
+.kv div:nth-child(odd){color:var(--mut);font-size:11.5px}
+.kv div:nth-child(even){color:var(--fg);word-break:break-word}
+.ddet{margin-top:10px;border:1px solid var(--line);border-radius:0;padding:8px 10px;background:var(--bg)}
+.ddet summary{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;user-select:none}
+.ddet summary b{font-family:var(--mono);font-weight:600}
+pre,.ddet pre{border-radius:0;font-family:var(--mono)}
+.cpy{border-radius:0;font-family:var(--mono)}
+/* Step 5: Dialog pintasan #kbback & Keadaan kosong .empty */
+#kbhelp{border-radius:0;border:1px solid var(--line);background:var(--card);color:var(--fg);box-shadow:none;font-family:var(--mono)}
+#kbtitle{font-family:var(--mono);font-size:13px;font-weight:700}
+#kbclose{border-radius:0;font-family:var(--mono);height:26px;min-height:26px;padding:0 8px;box-sizing:border-box}
+.kbgrid{font-family:var(--mono)}
+.kbgrid dd{font-family:var(--mono);font-size:11.5px;color:var(--mut)}
+kbd{border-radius:0;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:600 11px/1.4 var(--mono);padding:2px 6px;min-width:20px;text-align:center;box-sizing:border-box}
+.empty{color:var(--mut);font-family:var(--mono);font-size:11.5px;border:1px dashed var(--line);border-radius:0;padding:16px 14px;text-align:center;margin:4px 0}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
- <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
+ <div class="brand"><span class="brand-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="lbl">Worker Dashboard</span></div>
  <nav id="tabs">
   <button data-tab="pantau" class="on" aria-current="page" title="Pantau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Pantau</span></button>
   <button data-tab="leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span class="lbl">Leaderboard</span></button>
