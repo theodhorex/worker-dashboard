@@ -90,6 +90,8 @@ body[data-tab=leaderboard] .pghead,body[data-tab=kelola] .pghead,body[data-tab=c
 #statusline i{font-style:normal;font-family:var(--mono);font-weight:700}#statusline b{font-weight:650}#statusline .sep{color:var(--mut)}
 .btn:disabled{opacity:.45;cursor:default}.btn.sm{padding:2px 8px;min-height:28px}
 .roles{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.kactbar{position:relative}
+.kactbar.sticky{position:sticky;top:8px;z-index:25;background:var(--card);border:1px solid var(--acc);border-radius:var(--r);padding:8px 12px;margin:0 0 var(--s3);box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .role{border:1px solid var(--line);border-radius:var(--rc);padding:var(--s3);background:var(--bg)}.role h4{margin:0 0 var(--s2);font-size:13px;display:flex;gap:var(--s2);align-items:center}
 .lrow{display:flex;align-items:center;gap:var(--s2);padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:6px}
 .lrow.dim{opacity:.55}.lrow.over{outline:2px dashed var(--acc)}.lrow.drag{opacity:.4}
@@ -210,7 +212,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 <main id="v-kelola" hidden>
  <div class="pghead"><div><h1 class="pgt">Kelola</h1><p class="pgsub">Atur urutan prioritas fallback model per peran serta saklar aktif global di katalog CLI.</p></div></div>
  <div class="grid kpis" id="kkpi"></div>
- <div class="card"><h2>Rantai worker per peran <span class="sp"></span><span id="kmsg" class="mut"></span><button class="btn" id="kdefault">Kembalikan default</button><button class="btn" id="krevert">Batalkan</button><button class="btn pri" id="ksave">Simpan</button></h2>
+ <div class="card"><div id="kactbar" class="kactbar"><h2>Rantai worker per peran <span class="sp"></span><span id="kmsg" class="mut"></span><button class="btn" id="kdefault">Kembalikan default</button><button class="btn" id="krevert">Batalkan</button><button class="btn pri" id="ksave">Simpan</button></h2></div>
   <div class="mut" style="margin-bottom:10px">Urutan = prioritas: model paling atas dicoba dulu, bila gagal lanjut ke bawahnya. Seret baris atau pakai ▲▼ untuk mengurutkan; centang untuk mengaktifkan di peran itu. Perubahan berlaku untuk <b>task berikutnya</b>; worker yang sedang jalan tidak berubah. Untuk auditor, <code>worker.sh</code> tetap memindahkan model penulis kode ke urutan terakhir.</div>
   <div class="roles" id="kroles"></div></div>
  <div class="card"><h2>Katalog model <span class="sp"></span><span id="kcat" class="mut"></span><select id="kshow" aria-label="Filter katalog model"><option value="all">Semua</option><option value="chain">Hanya di rantai</option><option value="used">Pernah dipakai</option></select><button class="btn" id="kcatr">Segarkan katalog</button></h2>
@@ -223,7 +225,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
   <div class="row"><div class="chips" id="crng" role="group" aria-label="Rentang waktu"><button data-d="1">Hari ini</button><button data-d="7">7 hari</button><button data-d="30">30 hari</button><button data-d="3650">Semua</button></div></div></div>
  <div class="grid kpis" id="ckpi"></div>
  <div class="grid two">
-  <div class="card"><h2>Sedang aktif <span class="sp"></span></h2><div class="scroll" id="clive"></div></div>
+  <div class="card"><h2><span class="term" tabindex="0" data-tip="Sedang aktif = sesi yang menulis balasan dalam 15 menit terakhir">Sedang aktif</span> <span class="sp"></span></h2><div class="scroll" id="clive"></div></div>
   <div class="card"><h2>Claude vs worker</h2><div id="ccmp"></div></div>
  </div>
  <div class="card" style="margin-bottom:12px"><h2>Per hari <span class="sp"></span><span class="chips" id="cmetric" role="group" aria-label="Metrik grafik"><button data-m="tok" class="on">Token</button><button data-m="out">Output</button><button data-m="msg">Pesan</button></span></h2><div id="cdays"></div><div class="legend" id="cleg"></div></div>
@@ -258,18 +260,21 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 <script>
 "use strict";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtEmpty=(c,a)=>`<div class="empty">${esc(c)}${a?` <span class="mut">${esc(a)}</span>`:""}</div>`;
+const thSort=(grp,sObj,l,k,c="",tip="")=>{const s=sObj[grp]||[k,-1],on=s[0]===k;return`<th scope="col" data-s="${grp}:${k}" class="${c} ${on?"sorted"+(s[1]>0?" asc":""):""}" aria-sort="${on?(s[1]>0?"ascending":"descending"):"none"}"${tip?` data-tip="${tip}"`:""}>${l}</th>`};
 const nf=new Intl.NumberFormat("id-ID");
 const fn=n=>n>=1e9?(n/1e9).toFixed(2)+" M":n>=1e6?(n/1e6).toFixed(2)+" jt":n>=1e4?(n/1e3).toFixed(0)+" rb":nf.format(Math.round(n));
 const ago=s=>s<5?"baru saja":fd(s)+" lalu";
 const fd=s=>{s=Math.round(s);if(s<=0)return"0d";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}j ${m}m`:m?`${m}m ${s%60}d`:`${s}d`};
 const dk=t=>new Date(t*1000).toLocaleDateString("sv-SE");
 const hm=t=>new Date(t*1000).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
+const ft=t=>t?dk(t).slice(5)+" "+hm(t):"-";
 const CODE={"deepseek-v4.1-flash-free":"Forge · DeepSeek","glm-5.3-flash-free":"Warden · GLM","mimo-v2.6-flash-free":"Pixel · MiMo","nemotron-3.5-super-vl-free":"Iris · Nemotron","nemotron-3-ultra-free":"Oracle · Nemotron U","claude-sonnet-5-5-high":"Vanguard · Sonnet","claude-sonnet-5-5-medium":"Vanguard · Sonnet m","gemini-3.8-flash-high":"Ember · Gemini","gemini-3.8-flash-medium":"Ember · Gemini m"};
 const mname=m=>CODE[m]||m;
 const PAL=["#3b82f6","#f59e0b","#10b981","#ef4444","#8b5cf6","#ec4899","#14b8a6","#84cc16","#a3a3a3"];
 let D={runs:[],live:[],now:Date.now()/1000}, colors={};
-const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",hide:[],cols:"lengkap",sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},limit:40};
- try{Object.assign(s,JSON.parse(localStorage.getItem("wd")||"{}"))}catch{}; s.cols=s.cols||"lengkap"; s.limit=40; return s})();
+const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",hide:[],cols:"lengkap",sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},cSort:{mod:["tok",-1],proj:["tok",-1],sess:["last",-1]},limit:40};
+ try{Object.assign(s,JSON.parse(localStorage.getItem("wd")||"{}"))}catch{}; s.cols=s.cols||"lengkap"; s.cSort=s.cSort||{mod:["tok",-1],proj:["tok",-1],sess:["last",-1]}; s.limit=40; return s})();
 const save=()=>{try{localStorage.setItem("wd",JSON.stringify(S))}catch{}};
 
 // ---------- aggregation helpers
@@ -355,7 +360,7 @@ function render(){
  const tdFail=todayRs.filter(r=>r.status!=="SUCCESS").length,limModels=new Set(S.model?[S.model]:[...D.runs.filter(r=>!S.project||r.project===S.project).map(r=>r.model),...lv.map(l=>l.model)]),limCnt=[...limModels].filter(modelLimited).length;
  const slHtml=`<span class="${lv.length?"ok":"mut"}"><i${lv.length?' class="pulse"':""} aria-hidden="true">${lv.length?"●":"○"}</i> <b>${lv.length}</b> berjalan</span><span class="sep" aria-hidden="true">·</span><span class="${limCnt?"warn":"mut"} term" tabindex="0" data-tip="${T("LIMIT = model pada filter aktif yang kuotanya habis atau terkena batas")}">${limCnt?'<i aria-hidden="true">!</i> ':""}<b>${limCnt}</b> LIMIT</span><span class="sep" aria-hidden="true">·</span><span><i class="ok" aria-hidden="true">✓</i> <b>${tdA.runs}</b> selesai hari ini</span><span class="sep" aria-hidden="true">·</span><span class="${tdFail?"bad":"mut"}">${tdFail?'<i aria-hidden="true">✕</i> ':""}<b>${tdFail}</b> gagal</span><span class="sep" aria-hidden="true">·</span><span><b>${fn(tdA.tok+lvTok)}</b> token hari ini</span>`;
  if($("#statusline").innerHTML!==slHtml)$("#statusline").innerHTML=slHtml;
- $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}" tabindex="0"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
+ $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}" tabindex="0"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Tidak ada worker yang berjalan.","Jalankan task lewat worker.sh.");
  // days chart
  const M=S.metric, val=d=>M==="tokens"?d.tok:M==="up"?(dayUp[d.k]||0):d.runs, fmt=M==="tokens"?fn:M==="up"?fd:nf.format.bind(nf);
  const models=[...new Set(rs.map(r=>r.model))];
@@ -371,19 +376,19 @@ function render(){
   else for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${colors[m]}" data-day="${d.k}" data-tip="${T(d.k,mname(m),M==="tokens"?fn(v)+" token":v+" run")}"/>`}
   if(S.day===d.k)g+=`<rect x="${x-2}" y="${pt}" width="${bw+4}" height="${H-pt-pb}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2"/>`;
   g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.k.slice(5)}</text>`});
- $("#days").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:'<div class="empty">Tidak ada data pada rentang ini.</div>';
+ $("#days").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:fmtEmpty("Tidak ada data pada rentang ini.","Perluas rentang waktu di atas.");
  // heatmap
  const hdays=Object.keys(hb).sort().slice(-14);let h2=`<div class="scroll"><table style="border-collapse:separate;border-spacing:2px"><tr><th></th>`+[...Array(24).keys()].map(h=>`<th style="padding:0;font-size:10px;text-align:center;cursor:default">${h%3?"":h}</th>`).join("")+`<th class="n">Total</th></tr>`;
  for(const d of hdays.reverse()){h2+=`<tr><td style="padding:0 6px 0 0;border:0;cursor:pointer" data-day="${d}">${d.slice(5)}</td>`;for(let h=0;h<24;h++){const m=hb[d][h]?union(hb[d][h])/60:0,a=m?Math.min(1,.15+m/60*.85):0;
   h2+=`<td style="padding:0;border:0"><div style="width:100%;min-width:15px;height:17px;border-radius:3px;background:${m?`rgba(var(--heat),${a.toFixed(2)})`:"var(--hi)"}" ${m?`data-tip="${T(d+" "+String(h).padStart(2,"0")+":00",m.toFixed(0)+" menit aktif")}"`:""}></div></td>`}
   h2+=`<td class="n" style="border:0;padding:0 0 0 6px">${fd(dayUp[d])}</td></tr>`}
- $("#heat").innerHTML=hdays.length?h2+"</table></div>":'<div class="empty">Belum ada data.</div>';
+ $("#heat").innerHTML=hdays.length?h2+"</table></div>":fmtEmpty("Belum ada data aktivitas.","Aktivitas muncul setelah worker dijalankan.");
  // gantt
  const gdays=[...new Set([...rs.map(r=>dk(r.end)),...D.live.filter(liveOk).map(l=>dk(l.start))])].sort().reverse();
  const gsel=S.day&&gdays.includes(S.day)?S.day:(gdays.includes(td)?td:gdays[0]);
  $("#gday").innerHTML=gdays.map(d=>`<option ${d===gsel?"selected":""}>${d}</option>`).join("");
  const gr=[...rs.filter(r=>dk(r.end)===gsel||dk(r.start)===gsel).map(r=>({...r,live:false})),...D.live.filter(l=>liveOk(l)&&dk(l.start)===gsel).map(l=>({...l,end:now,tokens:0,status:"RUNNING",live:true}))].sort((a,b)=>a.start-b.start);
- if(!gr.length)$("#gantt").innerHTML='<div class="empty">Tidak ada run.</div>';else{
+ if(!gr.length)$("#gantt").innerHTML=fmtEmpty("Tidak ada run pada tanggal ini.","Pilih tanggal lain di pemilih timeline.");else{
   const d0=new Date(gsel+"T00:00:00").getTime()/1000;let lo=Math.max(d0,Math.min(...gr.map(r=>r.start))-600),hi=Math.min(d0+86400,Math.max(...gr.map(r=>r.end))+600);lo=Math.floor(lo/1800)*1800;hi=Math.ceil(hi/1800)*1800;
   const lanes=[];for(const r of gr){let i=lanes.findIndex(e=>e<=r.start);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=r.end;r.lane=i}
   const GW=1180,pl=6,lh=22,GH=lanes.length*lh+26,sx=t=>pl+(Math.max(lo,Math.min(hi,t))-lo)/(hi-lo)*(GW-pl-8);
@@ -396,13 +401,13 @@ function render(){
  const c=[["Input",tot.in,"#3b82f6","Input = token prompt yang dikirim ke worker"],["Output",tot.out,"#10b981","Output = token respons worker (termasuk thinking)"],["  ↳ thinking (bagian output)",tot.think,"#8b5cf6","Thinking = token penalaran model (sudah termasuk di dalam Output)"]],cm=Math.max(1,tot.in+tot.out);
  $("#comp").innerHTML=tot.in+tot.out?`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot.in/cm}%;background:#3b82f6"></i><i style="width:${100*tot.out/cm}%;background:#10b981"></i></div>`+
   c.map(([l,v,col,tp])=>`<div class="row" style="justify-content:space-between"><span tabindex="0" data-tip="${T(tp)}"><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
-  `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:'<div class="empty">Belum ada rincian token.</div>';
+  `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:fmtEmpty("Belum ada rincian token.","Rincian token dicatat saat worker selesai.");
  const bad=rs.filter(r=>r.status!=="SUCCESS"||r.fb>0).sort((a,b)=>b.end-a.end).slice(0,12);
- $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada masalah pada rentang ini.</div>';
+ $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Tidak ada masalah pada rentang ini.","Semua run sukses tanpa fallback.");
  // tables
  const thTip=(k,c)=>{const h=k!=="runs"&&c==="in"?HTIP.comp:HTIP[c];return h?` tabindex="0" data-tip="${T(h)}"`:""};
  const mk=(el,key,rows,cols)=>{const[sk,sd]=S.sort[key];rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
-  $(el).innerHTML=`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>"};
+  $(el).innerHTML=rows.length?`<table><thead><tr>`+cols.map(c=>`<th scope="col" data-s="${key}:${c[2]}" class="${c[3]||""} ${sk===c[2]?"sorted"+(sd>0?" asc":""):""}"${thTip(key,c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.map(r=>`<tr data-f="${key}:${esc(r.k)}">`+cols.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang atau ubah filter.");};
  const comp=o=>{const t=Math.max(1,o.in+o.out);return o.in+o.out?`<div class="mini" data-tip="${T("Input "+fn(o.in),"Output "+fn(o.out),"Cache "+fn(o.cache))}"><i style="width:${100*o.in/t}%;background:#3b82f6"></i><i style="width:${100*o.out/t}%;background:#10b981"></i></div>`:""};
  const common=[["Token",o=>fn(o.tok),"tok","n"],["Rincian",comp,"in"],["Uptime",o=>fd(o.up),"up","n"],["Run",o=>o.runs,"runs","n"],["OK",o=>Math.round(100*o.ok/o.runs)+"%","ok","n"],["Rata²/run",o=>fn(o.tok/o.runs),"avg","n"]];
  const pa=agg(rs,r=>r.project),ma=agg(rs,r=>r.model);for(const o of[...pa,...ma])o.avg=o.tok/o.runs;
@@ -453,7 +458,7 @@ function render(){
   ["Berkas diubah",r=>r.files?nf.format(r.files):"","files","n"]
  ];
  const col=S.cols==="ringkas"?colsRingkas:colsLengkap;
- $("#truns").innerHTML=`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}" tabindex="0">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
+ $("#truns").innerHTML=rows.length?`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}" tabindex="0">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>":fmtEmpty("Belum ada run pada rentang ini.","Perluas rentang atau jalankan task lewat worker.sh.");
  $("#cnt").textContent=`${Math.min(S.limit,rows.length)} dari ${rows.length}`;$("#more").style.display=rows.length>S.limit?"":"none";
  document.querySelectorAll("#colpre button").forEach(b=>b.classList.toggle("on",b.dataset.col===(S.cols||"lengkap")));
  // chips
@@ -608,7 +613,7 @@ const isAgy=id=>/^(gemini|claude|gpt-oss)/.test(id),agyGrp=id=>/^gemini-4-argon/
 function modelLimited(id){if(!LIM)return false;if(!isAgy(id))return !!LIM.oc?.limited;return(LIM.agy?.buckets||[]).some(b=>b.group===agyGrp(id)&&b.left<0.01&&(!b.reset||Date.parse(b.reset)>Date.now()))}
 function limTag(id){return modelLimited(id)?" "+stPill("lim","LIMIT",T(isAgy(id)?"Kuota grup model ini habis":"opencode sedang limit (dari error worker terakhir)")):""}
 function limBar(label,left,reset){const p=Math.max(0,Math.min(100,Math.round(left*100))),c=p<=0?"x":p<20?"w":"";return`<div class="br"><div class="t"><span>${esc(label)}</span><b class="${p<=0?"bad":p<20?"warn":""}">${p}% sisa</b></div><div class="trk"><b class="${c}" style="width:${p}%"></b></div>${reset?`<div class="gn">pulih ${esc(reset)}</div>`:""}</div>`}
-function renderLimits(){const el=$("#limits");if(!el)return;if(!LIM){el.innerHTML='<div class="empty">Memuat…</div>';return}
+function renderLimits(){const el=$("#limits");if(!el)return;if(!LIM){el.innerHTML=fmtEmpty("Memuat data kuota…","Harap tunggu sebentar.");return}
  const iso=s=>s?ft(Date.parse(s)/1000):"",err=x=>x&&x.err?`<div class="gn bad">Gagal membaca: ${esc(x.err)}</div>`:"";
  const cl=LIM.claude,cb=(cl?.buckets||[]).map(b=>limBar(b.name.replace("Current session","Sesi ini (5 jam)").replace("Current week (all models)","Minggu ini (semua model)").replace("Current week","Minggu ini"),1-b.used/100,b.reset)).join("");
  const ag=LIM.agy,groups=[...new Set((ag?.buckets||[]).map(b=>b.group))],ab=groups.map(g=>`<div class="gh">${esc(g)}</div>`+ag.buckets.filter(b=>b.group===g).map(b=>limBar(b.window==="5h"?"5 jam":b.window==="weekly"?"Mingguan":b.name,b.left,iso(b.reset))).join("")).join("");
@@ -633,7 +638,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)disconnect(
 setInterval(()=>{D.now=Date.now()/1000;document.querySelectorAll("[data-el]").forEach(e=>e.textContent=fd(D.now-(+e.dataset.el)));document.querySelectorAll("[data-lact]").forEach(e=>e.textContent=ago(D.now-(+e.dataset.lact)));if(D.live.length&&++tickN%5===0)scheduleRender()},1000);
 
 // =================== Tab Kelola
-let CH=null,draft=null,dirty=false,kmsg=["",""],dragging=false;
+let CH=null,draft=null,dirty=false,kmsg=["",""],dragging=false,manErr=null;
 const KS={sort:["tokens",-1],show:"all"};
 const PROV={oc:"opencode",agy:"Antigravity",omni:"OmniRush"};
 const RL={backend:"Backend",frontend:"Frontend",design:"Design",qa:"QA",auditor:"Auditor"},RS={backend:"BE",frontend:"FE",design:"DES",qa:"QA",auditor:"AUD"};
@@ -641,49 +646,50 @@ const LINK_RE=/^(oc|agy):[A-Za-z0-9._\-\/]{1,80}$/;
 const KH={"content-type":"application/json","x-wd":"1"};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const lid=l=>l.split(":").slice(1).join(":")||l, lname=l=>mname(lid(l));
-const ft=t=>t?dk(t).slice(5)+" "+hm(t):"-";
 const norm=c=>JSON.stringify({r:c.roles,d:[...c.disabled].sort()});
 function stTip(m){return m.state==="ok"?T("Run sukses terakhir: "+ft(m.lastOk)):m.state==="quota"?T(m.until?"Kuota pulih sekitar "+ft(m.until):"Terakhir kena batas kuota: "+ft(m.quotaAt)):m.state==="missing"?T("Tidak muncul di daftar CLI (agy models / opencode models)","mungkin dihapus penyedia"):T("Ada di CLI, belum ada run sukses dalam 7 hari")}
-function stTag(m,off){if(off)return stPill("off","Dimatikan");
+function stTag(m,off){if(off)return stPill("off","Dimatikan",T("Model dinonaktifkan secara global di katalog model"));
  const t={ok:["ok","Aktif"],ready:["ready","Siap"],quota:["lim","Sedang limit"],missing:["warn","Tidak ada di CLI"]}[m.state]||["off","?"];
  return stPill(t[0],t[1],stTip(m))+(m.busy?" "+stPill("run",`bekerja ×${m.busy}`):"")}
 function renderKelola(){
- if(!CH){$("#kroles").innerHTML='<div class="empty">Memuat…</div>';return}
+ if(!CH){$("#kroles").innerHTML=fmtEmpty("Memuat…");return}
  const M=CH.models,off=new Set(draft.disabled),all=Object.values(M),inChain=new Set(Object.values(draft.roles).flat().map(x=>x.link));
  const sum=k=>all.reduce((a,m)=>a+(m[k]||0),0),cnt=f=>[...inChain].filter(f).length;
- $("#kkpi").innerHTML=[["Model di rantai",inChain.size,"unik di semua peran"],["Aktif / siap",cnt(l=>!off.has(l)&&["ok","ready"].includes(M[l]?.state)),"bisa dipakai sekarang"],["Sedang limit",cnt(l=>M[l]?.state==="quota"),"di rantai"],["Tidak ada di CLI",cnt(l=>M[l]?.state==="missing"),"di rantai"],["Sedang bekerja",sum("busy"),"worker aktif"],["Token hari ini",fn(sum("tokToday")),"semua model"],["Token 7 hari",fn(sum("tok7")),"semua model"],["Token total",fn(sum("tokens")),"sepanjang catatan"]]
-  .map(([l,v,s])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+ const kp=[["Model di rantai",inChain.size,"unik di semua peran","Jumlah model unik yang terdaftar pada kelima peran worker"],["Aktif / siap",cnt(l=>!off.has(l)&&["ok","ready"].includes(M[l]?.state)),"bisa dipakai sekarang","Model di rantai yang aktif global dan siap digunakan (status Aktif atau Siap)"],["Sedang limit",cnt(l=>M[l]?.state==="quota"),"di rantai","Model di rantai yang kuotanya habis atau terkena batas limit"],["Tidak ada di CLI",cnt(l=>M[l]?.state==="missing"),"di rantai","Model di rantai yang tidak ditemukan di katalog CLI agy/opencode"],["Sedang bekerja",sum("busy"),"worker aktif","Jumlah worker yang sedang berjalan saat ini"],["Token hari ini",fn(sum("tokToday")),"semua model","Total token yang dihabiskan semua model hari ini"],["Token 7 hari",fn(sum("tok7")),"semua model","Total token yang dihabiskan semua model dalam 7 hari terakhir"],["Token total",fn(sum("tokens")),"sepanjang catatan","Akumulasi seluruh token dari seluruh riwayat model"]];
+ $("#kkpi").innerHTML=kp.map(([l,v,s,tip])=>`<div class="card kpi" tabindex="0" data-tip="${T(l,tip)}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
  $("#kroles").innerHTML=CH.roleNames.map(r=>{
   const list=draft.roles[r],eff=list.filter(x=>x.on&&!off.has(x.link)),inRole=new Set(list.map(x=>x.link));
   const rows=list.map((x,i)=>{const m=M[x.link]||{state:"ready",tokens:0,runs:0,busy:0};
    return`<div class="lrow ${x.on&&!off.has(x.link)?"":"dim"}" draggable="true" data-r="${r}" data-i="${i}"><span class="grab" title="Seret untuk mengurutkan">⋮⋮</span><span class="ord">${i+1}</span>
    <input type="checkbox" class="tog" data-act="tog" ${x.on?"checked":""} aria-label="Aktifkan ${esc(lname(x.link))} di ${RL[r]}">
    <div class="mn"><b>${esc(lname(x.link))}</b><div class="mut">${esc(x.link)} · ${fn(m.tokens)} token · ${m.runs} run</div></div>${stTag(m,off.has(x.link))}
-   <button class="btn sm" data-act="up" ${i?"":"disabled"} aria-label="Naik">▲</button><button class="btn sm" data-act="down" ${i<list.length-1?"":"disabled"} aria-label="Turun">▼</button><button class="btn sm" data-act="rm" aria-label="Hapus dari rantai">✕</button></div>`}).join("");
+   <button class="btn sm" data-act="up" ${i?"":"disabled"} aria-label="Naikkan ${esc(lname(x.link))} di ${RL[r]}">▲</button><button class="btn sm" data-act="down" ${i<list.length-1?"":"disabled"} aria-label="Turunkan ${esc(lname(x.link))} di ${RL[r]}">▼</button><button class="btn sm" data-act="rm" aria-label="Hapus ${esc(lname(x.link))} dari ${RL[r]}">✕</button></div>`}).join("");
   const opt=p=>Object.values(M).filter(m=>m.kind===p&&m.inCatalog&&!inRole.has(m.link)).sort((a,b)=>b.tokens-a.tokens).map(m=>`<option value="${esc(m.link)}">${esc(mname(m.id))}${mname(m.id)!==m.id?" ("+esc(m.id)+")":""}</option>`).join("");
   return`<div class="role" data-role="${r}"><h4>${RL[r]} <span class="mut" style="font-weight:400">${eff.length} aktif dari ${list.length}</span></h4>${rows}
    <select data-act="add" aria-label="Tambah model ke ${RL[r]}"><option value="">+ Tambah model…</option><optgroup label="Antigravity">${opt("agy")}</optgroup><optgroup label="opencode">${opt("oc")}</optgroup></select>
-   <details><summary>Ketik manual</summary><div class="row" style="margin-top:6px"><input data-man aria-label="ID model manual" placeholder="oc:nama-model atau agy:nama-model" style="flex:1;min-width:0"><button class="btn sm" data-act="manual">Tambah</button></div></details>
+   <details ${manErr?.role===r?"open":""}><summary>Ketik manual</summary><div class="row" style="margin-top:6px"><input data-man aria-label="ID model manual" placeholder="oc:nama-model atau agy:nama-model" style="flex:1;min-width:0" value="${manErr?.role===r?esc(manErr.val||""):""}"><button class="btn sm" data-act="manual">Tambah</button></div>${manErr?.role===r?`<div class="warnbox" style="margin-top:4px">${esc(manErr.msg)}</div>`:""}</details>
    <div class="eff">Urutan efektif: ${eff.length?eff.map(x=>esc(lname(x.link))).join(" → "):""}</div>${eff.length?"":'<div class="warnbox">⚠ Minimal satu model harus aktif agar bisa disimpan.</div>'}</div>`}).join("");
  // katalog
  const roleOf=l=>CH.roleNames.filter(r=>draft.roles[r].some(x=>x.link===l)).map(r=>RS[r]).join(" ");
  let rows=all.filter(m=>KS.show==="all"||(KS.show==="chain"&&inChain.has(m.link))||(KS.show==="used"&&m.runs>0));
  const[sk,sd]=KS.sort,val=m=>sk==="name"?mname(m.id):sk==="prov"?m.kind:sk==="state"?m.state:sk==="sukses"?(m.runs?m.okRuns/m.runs:-1):sk==="avg"?(m.runs?m.tokens/m.runs:0):sk==="act"?(off.has(m.link)?0:1):sk==="roles"?roleOf(m.link):(m[sk]||0);
  rows.sort((a,b)=>{const x=val(a),y=val(b);return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
- const th=(l,k,c="")=>`<th scope="col" data-ks="${k}" class="${c} ${sk===k?"sorted"+(sd>0?" asc":""):""}">${l}</th>`;
+ const th=(l,k,c="")=>`<th scope="col" data-ks="${k}" class="${c} ${sk===k?"sorted"+(sd>0?" asc":""):""}" aria-sort="${sk===k?(sd>0?"ascending":"descending"):"none"}">${l}</th>`;
  $("#kmodels").innerHTML=`<table><thead><tr>${th("Aktif","act")}${th("Model","name")}${th("Penyedia","prov")}${th("Status","state")}${th("Peran","roles")}${th("Token total","tokens","n")}${th("7 hari","tok7","n")}${th("Hari ini","tokToday","n")}${th("Run","runs","n")}${th("Sukses","sukses","n")}${th("Rata²/run","avg","n")}${th("Waktu kerja","work","n")}${th("Terakhir","last","n")}</tr></thead><tbody>`+
   rows.map(m=>`<tr style="cursor:default"><td><input type="checkbox" class="tog" data-act="gtog" data-l="${esc(m.link)}" ${off.has(m.link)?"":"checked"} aria-label="Aktifkan ${esc(m.id)} secara global"></td><td><b>${esc(mname(m.id))}</b><div class="mut">${esc(m.id)}${m.label?" · "+esc(m.label):""}</div></td><td>${PROV[m.kind]||m.kind}</td><td>${stTag(m,off.has(m.link))}</td><td>${roleOf(m.link)||'<span class="mut">-</span>'}</td><td class="n">${fn(m.tokens)}</td><td class="n">${fn(m.tok7)}</td><td class="n">${fn(m.tokToday)}</td><td class="n">${m.runs}</td><td class="n">${m.runs?Math.round(100*m.okRuns/m.runs)+"%":"-"}</td><td class="n">${m.runs?fn(m.tokens/m.runs):"-"}</td><td class="n">${fd(m.work)}</td><td class="n">${ft(m.last)}</td></tr>`).join("")+"</tbody></table>";
  $("#kcat").textContent=CH.catalog?`Katalog CLI: ${CH.catalog.agy} Antigravity, ${CH.catalog.oc} opencode · diperbarui ${hm(CH.catalog.at/1000)}${CH.catalog.err.length?" · gagal membaca: "+CH.catalog.err.join(", "):""}`:"Memuat katalog dari CLI…";
+ $("#kactbar").classList.toggle("sticky",dirty);
  $("#ksave").disabled=!dirty;$("#krevert").disabled=!dirty;
- $("#kmsg").className=kmsg[1]==="bad"?"bad":"mut";$("#kmsg").textContent=dirty&&!kmsg[0]?"Belum disimpan":kmsg[0];
+ $("#kmsg").className=kmsg[1]==="bad"?"bad":dirty?"warn":"mut";
+ $("#kmsg").textContent=dirty&&!kmsg[0]?"Perubahan belum disimpan":kmsg[0];
 }
-const touch=()=>{dirty=norm(draft)!==norm(CH.cfg);kmsg=["",""];renderKelola()};
+const touch=()=>{dirty=norm(draft)!==norm(CH.cfg);kmsg=["",""];manErr=null;renderKelola()};
 function applyChain(d){CH=d;if(!dirty)draft=clone(d.cfg);if(document.body.dataset.tab!=="kelola")return;const a=document.activeElement;if(dragging||(a&&a.closest&&a.closest("#v-kelola")&&["INPUT","SELECT"].includes(a.tagName)&&a.type!=="checkbox"))return;renderKelola()}
 async function loadChain(){try{applyChain(await(await fetch("/api/chain")).json())}catch{kmsg=["Gagal memuat data kelola","bad"];if(CH)renderKelola()}}
 async function saveChain(){
  const r=await fetch("/api/chain",{method:"PUT",headers:KH,body:JSON.stringify({roles:draft.roles,disabled:draft.disabled,rev:CH.rev})});
  const d=await r.json();if(!r.ok){kmsg=[d.error||"Gagal menyimpan","bad"];renderKelola();return}
- CH=d;draft=clone(d.cfg);dirty=false;kmsg=["Tersimpan "+hm(Date.now()/1000)+". Berlaku untuk task berikutnya.",""];renderKelola()}
+ CH=d;draft=clone(d.cfg);dirty=false;manErr=null;kmsg=["Tersimpan "+hm(Date.now()/1000)+". Berlaku untuk task berikutnya.",""];renderKelola()}
 function move(r,i,j){const l=draft.roles[r];if(j<0||j>=l.length||i===j)return;const[x]=l.splice(i,1);l.splice(j,0,x);touch()}
 $("#v-kelola").addEventListener("click",e=>{
  const b=e.target.closest("[data-act],[data-ks]");if(!b)return;
@@ -692,9 +698,9 @@ $("#v-kelola").addEventListener("click",e=>{
  if(a==="up")move(r,i,i-1);else if(a==="down")move(r,i,i+1);
  else if(a==="rm"){draft.roles[r].splice(i,1);touch()}
  else if(a==="manual"){const box=b.closest(".role"),inp=box.querySelector("[data-man]"),v=inp.value.trim(),rr=box.dataset.role;
-  if(!LINK_RE.test(v)){kmsg=["Format harus oc:<model> atau agy:<model>","bad"];renderKelola();return}
-  if(draft.roles[rr].some(x=>x.link===v)){kmsg=["Model sudah ada di "+RL[rr],"bad"];renderKelola();return}
-  draft.roles[rr].push({link:v,on:true});touch()}
+  if(!LINK_RE.test(v)){manErr={role:rr,val:v,msg:"Format harus oc:<model> atau agy:<model>"};kmsg=[manErr.msg,"bad"];renderKelola();return}
+  if(draft.roles[rr].some(x=>x.link===v)){manErr={role:rr,val:v,msg:"Model sudah ada di "+RL[rr]};kmsg=[manErr.msg,"bad"];renderKelola();return}
+  manErr=null;draft.roles[rr].push({link:v,on:true});touch()}
 });
 $("#v-kelola").addEventListener("change",e=>{
  const t=e.target,a=t.dataset.act;if(!a)return;
@@ -709,8 +715,8 @@ $("#v-kelola").addEventListener("dragover",e=>{const r=e.target.closest?.(".lrow
 $("#v-kelola").addEventListener("drop",e=>{const r=e.target.closest?.(".lrow");if(!r||!dragSrc||r.dataset.r!==dragSrc.r)return;e.preventDefault();const s=dragSrc;dragSrc=null;dragging=false;move(s.r,s.i,+r.dataset.i)});
 $("#v-kelola").addEventListener("dragend",()=>{dragging=false;dragSrc=null;document.querySelectorAll(".lrow.over,.lrow.drag").forEach(x=>x.classList.remove("over","drag"))});
 $("#ksave").onclick=saveChain;
-$("#krevert").onclick=()=>{draft=clone(CH.cfg);dirty=false;kmsg=["",""];renderKelola()};
-$("#kdefault").onclick=()=>{draft=clone(CH.defaults);touch();kmsg=["Default dimuat; klik Simpan untuk menerapkan.",""];renderKelola()};
+$("#krevert").onclick=()=>{draft=clone(CH.cfg);dirty=false;manErr=null;kmsg=["",""];renderKelola()};
+$("#kdefault").onclick=()=>{draft=clone(CH.defaults);manErr=null;touch();kmsg=["Default dimuat; klik Simpan untuk menerapkan.",""];renderKelola()};
 $("#kshow").onchange=e=>{KS.show=e.target.value;renderKelola()};
 $("#kcatr").onclick=async()=>{$("#kcatr").disabled=true;kmsg=["Membaca katalog dari CLI…",""];renderKelola();try{CH=await(await fetch("/api/chain/catalog",{method:"POST",headers:KH,body:"{}"})).json();if(!dirty)draft=clone(CH.cfg);kmsg=["Katalog diperbarui",""]}catch{kmsg=["Gagal membaca katalog","bad"]}$("#kcatr").disabled=false;renderKelola()};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
@@ -721,10 +727,10 @@ $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)
 const MEDAL=["#d4a017","#9aa4ad","#b8733a"];
 const cutOf=days=>days>=3650?0:(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()/1000-(days-1)*86400})();
 const LBM=[
- {k:"runs",short:"kerja",t:"Paling banyak bekerja",val:o=>o.runs,tie:o=>o.ok,fmt:o=>nf.format(o.runs)+" run",sub:o=>`${o.ok} sukses · ${o.runs-o.ok-o.live} gagal`+(o.live?` · ${o.live} berjalan`:"")},
- {k:"up",short:"uptime",t:"Uptime kerja nyata",val:o=>o.up,tie:o=>o.ok,fmt:o=>fd(o.up),sub:o=>`${fd(o.waste)} terbuang di run gagal`},
- {k:"tok",short:"token",t:"Token terpakai",val:o=>o.tok,tie:o=>o.runs,fmt:o=>fn(o.tok),sub:o=>`${o.tok?Math.round(100*o.tokWaste/o.tok):0}% terbuang di run gagal`},
- {k:"done",short:"kontribusi",t:"Kontribusi",val:o=>o.ok,tie:o=>o.files,fmt:o=>nf.format(o.ok)+" tugas",sub:o=>`${nf.format(o.files)} berkas diubah · ${Math.round(100*o.share)}% dari semua tugas`}];
+ {k:"runs",short:"kerja",t:"Paling banyak bekerja",tip:"Paling banyak bekerja = total run yang dikerjakan (sukses + gagal + berjalan)",val:o=>o.runs,tie:o=>o.ok,fmt:o=>nf.format(o.runs)+" run",sub:o=>`${o.ok} sukses · ${o.runs-o.ok-o.live} gagal`+(o.live?` · ${o.live} berjalan`:"")},
+ {k:"up",short:"uptime",t:"Uptime kerja nyata",tip:"Uptime kerja nyata = gabungan run SUCCESS dan berjalan (paralel dihitung sekali); run gagal terbuang",val:o=>o.up,tie:o=>o.ok,fmt:o=>fd(o.up),sub:o=>`${fd(o.waste)} terbuang di run gagal`},
+ {k:"tok",short:"token",t:"Token terpakai",tip:"Token terpakai = total token run sukses, gagal, dan berjalan; persen terbuang dari run gagal",val:o=>o.tok,tie:o=>o.runs,fmt:o=>fn(o.tok),sub:o=>`${o.tok?Math.round(100*o.tokWaste/o.tok):0}% terbuang di run gagal`},
+ {k:"done",short:"kontribusi",t:"Kontribusi",tip:"Kontribusi = tugas selesai (run SUCCESS; satu tugas satu run sukses); berkas dari Files changed di laporan, bukan git diff",val:o=>o.ok,tie:o=>o.files,fmt:o=>nf.format(o.ok)+" tugas",sub:o=>`${nf.format(o.files)} berkas diubah · ${Math.round(100*o.share)}% dari semua tugas`}];
 function lbAgg(rs,live,key){const m=new Map(),g=k=>{let o=m.get(k);if(!o){o={k,runs:0,ok:0,live:0,tok:0,tokWaste:0,files:0,waste:0,iv:[]};m.set(k,o)}return o};
  for(const r of rs){const o=g(key(r));o.runs++;o.tok+=r.tokens;if(r.status==="SUCCESS"){o.ok++;o.files+=r.files||0;o.iv.push([r.start,r.end])}else{o.tokWaste+=r.tokens;o.waste+=r.end-r.start}}
  for(const l of live){const o=g(key(l));o.runs++;o.live++;o.iv.push([l.start,D.now]);if(l.tok)o.tok+=l.tok.in+l.tok.out}
@@ -738,13 +744,14 @@ function renderLb(){
  const overall=[...ents].sort((a,b)=>b.score-a.score||a.rank.done-b.rank.done);
  const wsOrder=[...new Set(D.runs.map(r=>r.project))],color=o=>by==="model"?(colors[o.k]||"#999"):PAL[Math.min(wsOrder.indexOf(o.k),PAL.length-1)];
  document.querySelectorAll("#lbrng button").forEach(b=>b.classList.toggle("on",+b.dataset.d===S.lbDays));document.querySelectorAll("#lbby button").forEach(b=>b.classList.toggle("on",b.dataset.by===by));
- if(!ents.length){$("#lbpod").innerHTML="";$("#lbboards").innerHTML='<div class="card"><div class="empty">Belum ada data pada rentang ini.</div></div>';$("#lbtable").innerHTML="";return}
- $("#lbpod").innerHTML=overall.slice(0,3).map((o,i)=>`<div class="card pcard" data-lb="${esc(o.k)}" data-tip="${T("Juara umum #"+(i+1),"Klik untuk melihat di Pantau")}"><span class="medal" style="background:${MEDAL[i]}">${i+1}</span><div style="font-size:15px"><b>${esc(label(o.k))}</b>${o.live?" "+stPill("run","bekerja"):""}</div><div class="mut">Skor ${o.score} · ${LBM.map(m=>"#"+o.rank[m.k]+" "+m.short).join(" · ")}</div><div class="pmet"><div><b>${nf.format(o.ok)}</b><span>tugas selesai</span></div><div><b>${fd(o.up)}</b><span>uptime kerja</span></div><div><b>${fn(o.tok)}</b><span>token</span></div><div><b>${nf.format(o.files)}</b><span>berkas diubah</span></div></div></div>`).join("");
+ if(!ents.length){$("#lbpod").innerHTML="";$("#lbboards").innerHTML='<div class="card">'+fmtEmpty("Belum ada data pada rentang ini.","Perluas rentang atau jalankan task lewat worker.sh.")+'</div>';$("#lbtable").innerHTML="";return}
+ $("#lbpod").innerHTML=overall.slice(0,3).map((o,i)=>`<div class="card pcard" role="button" tabindex="0" data-lb="${esc(o.k)}" data-tip="${T("Juara umum #"+(i+1)+": rumus Borda (peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan)","Klik untuk melihat di Pantau")}"><span class="medal" style="background:${MEDAL[i]}">${i+1}</span><div style="font-size:15px"><b>${esc(label(o.k))}</b>${o.live?" "+stPill("run","bekerja"):""}</div><div class="mut"><span class="term" tabindex="0" data-tip="${T("Rumus Borda: peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan")}">Skor ${o.score}</span> · ${LBM.map(m=>"#"+o.rank[m.k]+" "+m.short).join(" · ")}</div><div class="pmet"><div><b>${nf.format(o.ok)}</b><span class="term" tabindex="0" data-tip="${T("Kontribusi: tugas = run SUCCESS (satu tugas satu run sukses)")}">tugas selesai</span></div><div><b>${fd(o.up)}</b><span class="term" tabindex="0" data-tip="${T("Uptime kerja nyata = gabungan run sukses dan berjalan")}">uptime kerja</span></div><div><b>${fn(o.tok)}</b><span class="term" tabindex="0" data-tip="${T("Token terpakai = total token termasuk di run gagal")}">token</span></div><div><b>${nf.format(o.files)}</b><span class="term" tabindex="0" data-tip="${T("Berkas diubah dari seksi Files changed di laporan, bukan git diff")}">berkas diubah</span></div></div></div>`).join("");
  $("#lbboards").innerHTML=LBM.map(m=>{const top=m.sorted.slice(0,8),mx=Math.max(1,m.val(top[0]));
-  return`<div class="card"><h2>${m.t}${m.sorted.length>8?` <span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${m.sorted.length} peserta</span>`:""}</h2>`+top.map((o,i)=>`<div class="lbrow" data-lb="${esc(o.k)}" data-tip="${T(label(o.k),m.fmt(o),m.sub(o))}"><span class="medal sm" style="background:${i<3?MEDAL[i]:"var(--hi)"};color:${i<3?"#fff":"var(--mut)"}">${i+1}</span><span class="ln"><b><i class="sw" style="background:${color(o)}"></i>${esc(label(o.k))}${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</b><span class="lsub">${esc(m.sub(o))}</span></span><span class="track"><i style="width:${100*m.val(o)/mx}%;background:${color(o)}"></i></span><b class="lv">${m.fmt(o)}</b></div>`).join("")+"</div>"}).join("");
+  const extra=m.k==="up"?"Terbuang = waktu dinding dari run gagal / timeout":m.k==="tok"?"Terbuang = token yang dihabiskan di run gagal":m.k==="done"?"Kontribusi: tugas = run SUCCESS; berkas dari Files changed di laporan, bukan git diff":"Kerja = total run termasuk gagal";
+  return`<div class="card"><h2><span class="term" tabindex="0" data-tip="${esc(m.tip)}">${m.t}</span>${m.sorted.length>8?` <span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${m.sorted.length} peserta</span>`:""}</h2>`+top.map((o,i)=>`<div class="lbrow" role="button" tabindex="0" data-lb="${esc(o.k)}" data-tip="${T(label(o.k),m.fmt(o),m.sub(o),extra)}"><span class="medal sm" style="background:${i<3?MEDAL[i]:"var(--hi)"};color:${i<3?"#fff":"var(--mut)"}">${i+1}</span><span class="ln"><b><i class="sw" style="background:${color(o)}"></i>${esc(label(o.k))}${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</b><span class="lsub">${esc(m.sub(o))}</span></span><span class="track"><i style="width:${100*m.val(o)/mx}%;background:${color(o)}"></i></span><b class="lv">${m.fmt(o)}</b></div>`).join("")+"</div>"}).join("");
  syncFold($("#lbboards"));
  const rk=(o,k,txt)=>`${txt}<span class="rk">#${o.rank[k]}</span>`;
- $("#lbtable").innerHTML=`<table><thead><tr><th>#</th><th>${by==="model"?"Model":"Workspace"}</th><th class="n">Skor</th><th class="n">Run</th><th class="n">Uptime kerja</th><th class="n">Token</th><th class="n">Tugas selesai</th><th class="n">Berkas</th><th class="n">Sukses</th><th class="n">Waktu terbuang</th><th class="n">Token terbuang</th><th class="n">Token/tugas</th></tr></thead><tbody>`+overall.map((o,i)=>`<tr data-lb="${esc(o.k)}"><td>${i+1}</td><td><i class="sw" style="background:${color(o)}"></i><b>${esc(label(o.k))}</b>${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</td><td class="n">${o.score}</td><td class="n">${rk(o,"runs",nf.format(o.runs))}</td><td class="n">${rk(o,"up",fd(o.up))}</td><td class="n">${rk(o,"tok",fn(o.tok))}</td><td class="n">${rk(o,"done",nf.format(o.ok))}</td><td class="n">${nf.format(o.files)}</td><td class="n">${Math.round(100*o.ok/Math.max(1,o.runs-o.live))}%</td><td class="n">${fd(o.waste)}</td><td class="n">${o.tok?Math.round(100*o.tokWaste/o.tok)+"%":"-"}</td><td class="n">${o.ok?fn(o.tok/o.ok):"-"}</td></tr>`).join("")+"</tbody></table>";
+ $("#lbtable").innerHTML=`<table><thead><tr><th>#</th><th>${by==="model"?"Model":"Workspace"}</th><th class="n" data-tip="${T("Rumus Borda: peringkat 1 = "+ents.length+" poin ... peringkat terakhir = 1 poin; jumlah empat papan")}">Skor</th><th class="n" data-tip="${T("Paling banyak bekerja = total run yang dikerjakan")}">Run</th><th class="n" data-tip="${T("Uptime kerja nyata = gabungan run SUCCESS dan berjalan")}">Uptime kerja</th><th class="n" data-tip="${T("Token terpakai = total token termasuk di run gagal")}">Token</th><th class="n" data-tip="${T("Kontribusi: tugas = run SUCCESS (satu tugas satu run sukses)")}">Tugas selesai</th><th class="n" data-tip="${T("Berkas diubah dari seksi Files changed di laporan, bukan git diff")}">Berkas</th><th class="n" data-tip="${T("Persentase sukses = run SUCCESS / run selesai")}">Sukses</th><th class="n" data-tip="${T("Waktu terbuang di run gagal / timeout")}">Waktu terbuang</th><th class="n" data-tip="${T("Token terbuang = persen token di run gagal")}">Token terbuang</th><th class="n" data-tip="${T("Rata-rata token per tugas selesai (run SUCCESS)")}">Token/tugas</th></tr></thead><tbody>`+overall.map((o,i)=>`<tr data-lb="${esc(o.k)}" tabindex="0"><td>${i+1}</td><td><i class="sw" style="background:${color(o)}"></i><b>${esc(label(o.k))}</b>${o.live?' <span class="dot on" style="display:inline-block"></span>':""}</td><td class="n">${o.score}</td><td class="n">${rk(o,"runs",nf.format(o.runs))}</td><td class="n">${rk(o,"up",fd(o.up))}</td><td class="n">${rk(o,"tok",fn(o.tok))}</td><td class="n">${rk(o,"done",nf.format(o.ok))}</td><td class="n">${nf.format(o.files)}</td><td class="n">${Math.round(100*o.ok/Math.max(1,o.runs-o.live))}%</td><td class="n">${fd(o.waste)}</td><td class="n">${o.tok?Math.round(100*o.tokWaste/o.tok)+"%":"-"}</td><td class="n">${o.ok?fn(o.tok/o.ok):"-"}</td></tr>`).join("")+"</tbody></table>";
  fixTh($("#v-leaderboard"));
 }
 $("#v-leaderboard").addEventListener("click",e=>{
@@ -752,6 +759,12 @@ $("#v-leaderboard").addEventListener("click",e=>{
  if(c.dataset.d){S.lbDays=+c.dataset.d;save();renderLb()}
  else if(c.dataset.by){S.lbBy=c.dataset.by;save();renderLb()}
  else{S.days=S.lbDays;S.day="";if(S.lbBy==="model")S.model=c.dataset.lb;else S.project=c.dataset.lb;save();setTab("pantau");selSig="";fillSelects();render()}
+});
+$("#v-leaderboard").addEventListener("keydown",e=>{
+ if(e.key==="Enter"||e.key===" "){
+  const c=e.target.closest?.("[data-lb]");
+  if(c){e.preventDefault();c.click()}
+ }
 });
 setInterval(()=>{const tb=document.body.dataset.tab;if(tb==="kelola"&&!document.hidden&&!rtOn)loadChain();if(tb==="claude"&&!document.hidden&&!rtOn)loadClaude()},5000);
 try{if(localStorage.getItem("wd-side")==="1")document.body.classList.add("collapsed")}catch{}
@@ -770,12 +783,12 @@ function renderClaude(){
  const dsum=f=>byDay.map(d=>sum(rows.filter(r=>r.d===d),f));
  const tot=sum(rows,ctok),out=sum(rows,r=>r.o),th=sum(rows,r=>r.th),cr=sum(rows,r=>r.cr),inp=sum(rows,r=>r.i+r.cc),msgs=sum(rows,r=>r.n),subTok=sum(rows.filter(r=>r.sub),ctok);
  const live=CL.sessions.filter(s=>now-s.z<900),inRange=new Set(rows.map(r=>r.s));
- const kp=[["Token hari ini",fn(sum(tdRows,ctok)),`${nf.format(sum(tdRows,r=>r.n))} balasan`,dsum(ctok)],["Token (rentang)",fn(tot),`rata-rata ${fn(tot/nd)}/hari`,dsum(ctok)],
-  ["Output",fn(out),`termasuk thinking ${fn(th)}`,dsum(r=>r.o)],["Cache dibaca",fn(cr),`${cr+inp?Math.round(100*cr/(cr+inp)):0}% dari input dibaca dari cache`,dsum(r=>r.cr)],
-  ["Balasan",nf.format(msgs),`rata-rata ${fn(msgs?tot/msgs:0)} token`,dsum(r=>r.n)],["Sesi",nf.format(inRange.size),`${live.length} aktif sekarang`,[]],["Subagent",tot?Math.round(100*subTok/tot)+"%":"-",`${fn(subTok)} token dari subagent`,[]]];
- $("#ckpi").innerHTML=kp.map(([l,v,s,sp])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
+ const kp=[["Token hari ini",fn(sum(tdRows,ctok)),`${nf.format(sum(tdRows,r=>r.n))} balasan`,dsum(ctok),"Token = input baru + cache tertulis + output; cache dibaca terpisah"],["Token (rentang)",fn(tot),`rata-rata ${fn(tot/nd)}/hari`,dsum(ctok),"Token = input baru + cache tertulis + output; cache dibaca terpisah"],
+  ["Output",fn(out),`termasuk thinking ${fn(th)}`,dsum(r=>r.o),"Output = token keluaran model (termasuk thinking)"],["Cache dibaca",fn(cr),`${cr+inp?Math.round(100*cr/(cr+inp)):0}% dari input dibaca dari cache`,dsum(r=>r.cr),"Cache dibaca terpisah; sebagian besar konteks dibaca ulang dari cache"],
+  ["Balasan",nf.format(msgs),`rata-rata ${fn(msgs?tot/msgs:0)} token`,dsum(r=>r.n),"Balasan dihitung sekali per ID pesan (deduplikasi percakapan)"],["Sesi",nf.format(inRange.size),`${live.length} aktif sekarang`,[],"Sesi unik pada rentang aktif; sedang aktif = sesi membalas dalam 15 menit terakhir"],["Subagent",tot?Math.round(100*subTok/tot)+"%":"-",`${fn(subTok)} token dari subagent`,[],"Subagent = bagian token dari subagent (~/.claude/projects/.../subagents)"]];
+ $("#ckpi").innerHTML=kp.map(([l,v,s,sp,tip])=>`<div class="card kpi" tabindex="0" data-tip="${T(l,tip)}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
  // aktif sekarang
- $("#clive").innerHTML=live.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th class="n">Token</th><th class="n">Aktivitas</th></tr></thead><tbody>`+live.map(s=>{const st=sum(CL.rows.filter(r=>r.s===s.id),ctok);return`<tr style="cursor:default"><td><span class="dot${now-s.z<60?" on":""}" style="display:inline-block;margin-right:6px"></span>${esc(s.t||s.id.slice(0,8))}</td><td>${esc(s.p)}</td><td class="n">${fn(st)}</td><td class="n" data-lact="${s.z}">${ago(now-s.z)}</td></tr>`}).join("")+"</tbody></table>":'<div class="empty">Tidak ada sesi Claude yang aktif.</div>';
+ $("#clive").innerHTML=live.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th class="n">Token</th><th class="n" data-tip="${T("Aktivitas = waktu sejak balasan terakhir dari sesi ini")}">Aktivitas</th></tr></thead><tbody>`+live.map(s=>{const st=sum(CL.rows.filter(r=>r.s===s.id),ctok);const tit=s.t;const titleHtml=tit?`<b>${esc(tit)}</b><div class="mut">${esc(s.id.slice(0,8))}</div>`:`${esc(s.id.slice(0,8))}`;return`<tr style="cursor:default"><td><span class="dot${now-s.z<60?" on":""}" style="display:inline-block;margin-right:6px"></span>${titleHtml}</td><td>${esc(s.p)}</td><td class="n">${fn(st)}</td><td class="n" data-lact="${s.z}">${ago(now-s.z)}</td></tr>`}).join("")+"</tbody></table>":fmtEmpty("Tidak ada sesi Claude yang aktif.","Sesi muncul otomatis saat Claude Code membalas.");
  // Claude vs worker
  const wk=D.runs.filter(r=>S.cDays>=3650||r.end>=cut).reduce((a,r)=>a+r.tokens,0)+D.live.reduce((a,l)=>a+(l.tok?l.tok.in+l.tok.out:0),0),all=Math.max(1,wk+tot);
  $("#ccmp").innerHTML=`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot/all}%;background:#d97757"></i><i style="width:${100*wk/all}%;background:#3b82f6"></i></div>
@@ -794,14 +807,27 @@ function renderClaude(){
  byDay.forEach((d,i)=>{const x=pl+i*((W-pl)/byDay.length)+3;let y=H-pb;const ch=H-pt-pb;
   for(const[m,v]of per(d)){const h=ch*v/mx;y-=h;g+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" fill="${mc(m)}" data-tip="${T(d,cname(m),M==="msg"?v+" balasan":fn(v)+" token")}"/>`}
   g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${d.slice(5)}</text>`});
- $("#cdays").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:'<div class="empty">Tidak ada data pada rentang ini.</div>';
+ $("#cdays").innerHTML=byDay.length?`<div class="scroll">${g}</svg></div>`:fmtEmpty("Tidak ada data pada rentang ini.","Perluas rentang waktu di atas.");
  // tabel
- const grp=key=>{const m=new Map();for(const r of rows){const k=key(r);let o=m.get(k);if(!o){o={k,tok:0,out:0,cr:0,n:0};m.set(k,o)}o.tok+=ctok(r);o.out+=r.o;o.cr+=r.cr;o.n+=r.n}return[...m.values()].sort((a,b)=>b.tok-a.tok)};
- const tbl=(el,rowsX,name)=>$(el).innerHTML=rowsX.length?`<table><thead><tr><th>${name[0]}</th><th class="n">Token</th><th class="n">Output</th><th class="n">Cache dibaca</th><th class="n">Balasan</th><th class="n">Rata²/balasan</th></tr></thead><tbody>`+rowsX.map(o=>`<tr style="cursor:default"><td>${name[1](o)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.tok/o.n)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Belum ada data.</div>';
- tbl("#cmod",grp(r=>r.m),["Model",o=>`<i class="sw" style="background:${mc(o.k)}"></i>${esc(cname(o.k))}`]);
- tbl("#cproj",grp(r=>sess.get(r.s)?.p??"?"),["Proyek",o=>esc(o.k)]);
- const sr=[...inRange].map(id=>{const s=sess.get(id)||{id,p:"?",a:0,z:0,t:""},rs=rows.filter(r=>r.s===id);return{s,tok:sum(rs,ctok),out:sum(rs,r=>r.o),cr:sum(rs,r=>r.cr),n:sum(rs,r=>r.n),sub:sum(rs.filter(r=>r.sub),ctok)}}).sort((a,b)=>b.s.z-a.s.z);
- $("#csess").innerHTML=sr.length?`<table><thead><tr><th>Sesi</th><th>Proyek</th><th>Mulai</th><th>Terakhir</th><th class="n">Balasan</th><th class="n">Token</th><th class="n">Output</th><th class="n">Cache dibaca</th><th class="n">Subagent</th></tr></thead><tbody>`+sr.slice(0,S.cLimit).map(o=>`<tr style="cursor:default"><td>${now-o.s.z<900?'<span class="dot on" style="display:inline-block;margin-right:6px"></span>':""}${esc(o.s.t||o.s.id.slice(0,8))}</td><td>${esc(o.s.p)}</td><td>${dk(o.s.a).slice(5)} ${hm(o.s.a)}</td><td>${dk(o.s.z).slice(5)} ${hm(o.s.z)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${o.tok?Math.round(100*o.sub/o.tok)+"%":"-"}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Belum ada sesi.</div>';
+ const grp=key=>{const m=new Map();for(const r of rows){const k=key(r);let o=m.get(k);if(!o){o={k,tok:0,out:0,cr:0,n:0};m.set(k,o)}o.tok+=ctok(r);o.out+=r.o;o.cr+=r.cr;o.n+=r.n}return[...m.values()]};
+ const mRows=grp(r=>r.m);
+ const[mk,md]=S.cSort.mod||["tok",-1];
+ const mVal=o=>mk==="model"?cname(o.k):mk==="avg"?(o.n?o.tok/o.n:0):(o[mk]||0);
+ mRows.sort((a,b)=>{const x=mVal(a),y=mVal(b);return(typeof x==="string"?x.localeCompare(y):x-y)*md});
+ $("#cmod").innerHTML=mRows.length?`<table><thead><tr>${thSort("mod",S.cSort,"Model","model")}${thSort("mod",S.cSort,"Token","tok","n")}${thSort("mod",S.cSort,"Output","out","n")}${thSort("mod",S.cSort,"Cache dibaca","cr","n")}${thSort("mod",S.cSort,"Balasan","n","n")}${thSort("mod",S.cSort,"Rata²/balasan","avg","n")}</tr></thead><tbody>`+mRows.map(o=>`<tr style="cursor:default"><td><i class="sw" style="background:${mc(o.k)}"></i>${esc(cname(o.k))}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.n?o.tok/o.n:0)}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang waktu di atas.");
+ const pRows=grp(r=>sess.get(r.s)?.p??"?");
+ const[pk,pd]=S.cSort.proj||["tok",-1];
+ const pVal=o=>pk==="proj"?o.k:pk==="avg"?(o.n?o.tok/o.n:0):(o[pk]||0);
+ pRows.sort((a,b)=>{const x=pVal(a),y=pVal(b);return(typeof x==="string"?x.localeCompare(y):x-y)*pd});
+ $("#cproj").innerHTML=pRows.length?`<table><thead><tr>${thSort("proj",S.cSort,"Proyek","proj")}${thSort("proj",S.cSort,"Token","tok","n")}${thSort("proj",S.cSort,"Output","out","n")}${thSort("proj",S.cSort,"Cache dibaca","cr","n")}${thSort("proj",S.cSort,"Balasan","n","n")}${thSort("proj",S.cSort,"Rata²/balasan","avg","n")}</tr></thead><tbody>`+pRows.map(o=>`<tr style="cursor:default"><td>${esc(o.k)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.n?o.tok/o.n:0)}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Belum ada data.","Perluas rentang waktu di atas.");
+ const sr=[...inRange].map(id=>{const s=sess.get(id)||{id,p:"?",a:0,z:0,t:""},rs=rows.filter(r=>r.s===id);return{s,tok:sum(rs,ctok),out:sum(rs,r=>r.o),cr:sum(rs,r=>r.cr),n:sum(rs,r=>r.n),sub:sum(rs.filter(r=>r.sub),ctok)}});
+ const[sk,sd]=S.cSort.sess||["last",-1];
+ const sVal=o=>sk==="sess"?(o.s.t||o.s.id):sk==="proj"?o.s.p:sk==="start"?o.s.a:sk==="last"?o.s.z:sk==="sub"?(o.tok?o.sub/o.tok:0):(o[sk]||0);
+ sr.sort((a,b)=>{const x=sVal(a),y=sVal(b);return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
+ $("#csess").innerHTML=sr.length?`<table><thead><tr>${thSort("sess",S.cSort,"Sesi","sess")}${thSort("sess",S.cSort,"Proyek","proj")}${thSort("sess",S.cSort,"Mulai","start")}${thSort("sess",S.cSort,"Terakhir","last")}${thSort("sess",S.cSort,"Balasan","n","n")}${thSort("sess",S.cSort,"Token","tok","n")}${thSort("sess",S.cSort,"Output","out","n")}${thSort("sess",S.cSort,"Cache dibaca","cr","n")}${thSort("sess",S.cSort,"Subagent","sub","n")}</tr></thead><tbody>`+sr.slice(0,S.cLimit).map(o=>{
+  const tit=o.s.t;
+  const titleHtml=tit?`<b>${esc(tit)}</b><div class="mut">${esc(o.s.id.slice(0,8))}</div>`:`${esc(o.s.id.slice(0,8))}`;
+  return`<tr style="cursor:default"><td>${now-o.s.z<900?'<span class="dot on" style="display:inline-block;margin-right:6px"></span>':""}${titleHtml}</td><td>${esc(o.s.p)}</td><td>${dk(o.s.a).slice(5)} ${hm(o.s.a)}</td><td>${dk(o.s.z).slice(5)} ${hm(o.s.z)}</td><td class="n">${nf.format(o.n)}</td><td class="n">${fn(o.tok)}</td><td class="n">${fn(o.out)}</td><td class="n">${fn(o.cr)}</td><td class="n">${o.tok?Math.round(100*o.sub/o.tok)+"%":"-"}</td></tr>`}).join("")+"</tbody></table>":fmtEmpty("Belum ada sesi.","Perluas rentang waktu di atas.");
  $("#ccnt").textContent=`${Math.min(S.cLimit,sr.length)} dari ${sr.length}`;$("#cmore").style.display=sr.length>S.cLimit?"":"none";
  document.querySelectorAll("#crng button").forEach(b=>b.classList.toggle("on",+b.dataset.d===S.cDays));document.querySelectorAll("#cmetric button").forEach(b=>b.classList.toggle("on",b.dataset.m===M));
  fixTh($("#v-claude"));
@@ -809,6 +835,7 @@ function renderClaude(){
 $("#v-claude").addEventListener("click",e=>{const t=e.target;let x;
  if((x=t.closest("#crng button")))S.cDays=+x.dataset.d;else if((x=t.closest("#cmetric button")))S.cMetric=x.dataset.m;
  else if((x=t.closest("[data-chide]"))){const m=x.dataset.chide;S.cHide=S.cHide.includes(m)?S.cHide.filter(v=>v!==m):[...S.cHide,m]}
+ else if((x=t.closest("th[data-s]"))){const[g,k]=x.dataset.s.split(":"),s=S.cSort[g]||[k,-1];S.cSort[g]=[k,s[0]===k?-s[1]:(["model","proj","sess"].includes(k)?1:-1)]}
  else if(t.id==="cmore")S.cLimit+=20;else return;save();renderClaude()});
 
 setTab(["kelola","leaderboard","claude"].includes(location.hash.slice(1))?location.hash.slice(1):"pantau");
