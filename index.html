@@ -2,8 +2,8 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worker Dashboard</title>
 <style>
-:root{--bg:#f5f5fa;--card:#ffffff;--fg:#17172b;--mut:#6b6b80;--line:#e7e7f0;--hi:#f1eefc;--acc:#7c3aed;--acc-fg:#ffffff;--acc-soft:#f1eafe;--acc-strong:#6d28d9;--ok:#166534;--ok-t:#e7f6ec;--bad:#b91c1c;--bad-t:#fdecec;--warn:#92400e;--warn-t:#fef3e2;--info:#1d4ed8;--info-t:#e8effe;--heat:124,58,237;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:8px;--rc:10px}
-@media (prefers-color-scheme:dark){:root{--bg:#14131c;--card:#1c1b27;--fg:#ecebf5;--mut:#a3a2b8;--line:#2e2d3d;--hi:#262436;--acc:#a78bfa;--acc-fg:#17122b;--acc-soft:#2a2240;--acc-strong:#c4b5fd;--ok:#4ade80;--ok-t:#16301f;--bad:#f87171;--bad-t:#3a1d22;--warn:#fbbf24;--warn-t:#372b12;--info:#7aa7ff;--info-t:#1b2744;--heat:167,139,250}}
+:root{--bg:#f5f5fa;--card:#ffffff;--fg:#17172b;--mut:#6b6b80;--line:#e7e7f0;--hi:#f1eefc;--acc:#7c3aed;--acc-fg:#ffffff;--acc-soft:#f1eafe;--acc-strong:#6d28d9;--ok:#166534;--ok-t:#e7f6ec;--bad:#b91c1c;--bad-t:#fdecec;--warn:#92400e;--warn-t:#fef3e2;--info:#1d4ed8;--info-t:#e8effe;--heat:124,58,237;--c1:#7c3aed;--c2:#0e9f9f;--c3:#d97706;--c4:#2563eb;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:8px;--rc:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#14131c;--card:#1c1b27;--fg:#ecebf5;--mut:#a3a2b8;--line:#2e2d3d;--hi:#262436;--acc:#a78bfa;--acc-fg:#17122b;--acc-soft:#2a2240;--acc-strong:#c4b5fd;--ok:#4ade80;--ok-t:#16301f;--bad:#f87171;--bad-t:#3a1d22;--warn:#fbbf24;--warn-t:#372b12;--info:#7aa7ff;--info-t:#1b2744;--heat:167,139,250;--c1:#8b5cf6;--c2:#12a594;--c3:#cc7f08;--c4:#3b82f6}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -151,6 +151,8 @@ body{font-feature-settings:"tnum" 1,"lnum" 1}
 .dlw{font-size:11px;color:var(--mut)}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:650;white-space:nowrap}
 .pill.ok{background:var(--ok-t);color:var(--ok)}.pill.info{background:var(--info-t);color:var(--info)}.pill.warn{background:var(--warn-t);color:var(--warn)}.pill.bad{background:var(--bad-t);color:var(--bad)}
+.dnwrap{display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap}.dn{flex:none}.dlg{flex:1;min-width:200px}.dlg .row{padding:3px 0}
+.hlg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--mut)}.hlg i{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(var(--heat),.15),rgba(var(--heat),1))}
 </style></head><body><div class="app">
 <aside id="side" aria-label="Navigasi">
  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Worker Dashboard</span></div>
@@ -366,6 +368,9 @@ function spark(vals,w=120,h=26){if(vals.length<2)return"";const mx=Math.max(...v
  const pts=vals.map((v,i)=>`${(i*st).toFixed(1)},${(h-2-(h-4)*v/mx).toFixed(1)}`).join(" ");
  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
 
+function donutSvg(parts,center){const R=42,C=2*Math.PI*R,tot=parts.reduce((a,p)=>a+p[0],0)||1;let off=0,g="";
+ for(const[v,col,l]of parts){if(v<=0)continue;const len=Math.max(0,v/tot*C-2);g+=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${l}</title></circle>`;off+=v/tot*C}
+ return`<svg class="dn" viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Komposisi token"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--hi)" stroke-width="14"/>${g}<text x="60" y="58" text-anchor="middle" style="fill:var(--fg);font-size:15px;font-weight:750;font-family:inherit">${center}</text><text x="60" y="73" text-anchor="middle" style="font-size:9px;font-family:inherit">total</text></svg>`}
 // ---------- render
 function render(){
  const rs=filt(), now=D.now, byDay=agg(rs,r=>dk(r.end)).sort((a,b)=>a.k.localeCompare(b.k));
@@ -414,7 +419,7 @@ function render(){
  for(const d of hdays.reverse()){h2+=`<tr><td style="padding:0 6px 0 0;border:0;cursor:pointer" data-day="${d}">${d.slice(5)}</td>`;for(let h=0;h<24;h++){const m=hb[d][h]?union(hb[d][h])/60:0,a=m?Math.min(1,.15+m/60*.85):0;
   h2+=`<td style="padding:0;border:0"><div style="width:100%;min-width:15px;height:17px;border-radius:3px;background:${m?`rgba(var(--heat),${a.toFixed(2)})`:"var(--hi)"}" ${m?`data-tip="${T(d+" "+String(h).padStart(2,"0")+":00",m.toFixed(0)+" menit aktif")}"`:""}></div></td>`}
   h2+=`<td class="n" style="border:0;padding:0 0 0 6px">${fd(dayUp[d])}</td></tr>`}
- $("#heat").innerHTML=hdays.length?h2+"</table></div>":fmtEmpty("Belum ada data aktivitas.","Aktivitas muncul setelah worker dijalankan.");
+ $("#heat").innerHTML=hdays.length?h2+`</table></div><div class="hlg"><span>Low</span><i></i><span>Peak (60 mnt)</span></div>`:fmtEmpty("Belum ada data aktivitas.","Aktivitas muncul setelah worker dijalankan.");
  // gantt
  const gdays=[...new Set([...rs.map(r=>dk(r.end)),...D.live.filter(liveOk).map(l=>dk(l.start))])].sort().reverse();
  const gsel=S.day&&gdays.includes(S.day)?S.day:(gdays.includes(td)?td:gdays[0]);
@@ -430,10 +435,10 @@ function render(){
    s+=`<g class="bar" data-id="${esc(r.id)}" data-tip="${T(r.project+" · "+r.task,mname(r.model)+(r.role?" · "+r.role:""),hm(r.start)+" → "+(r.live?"sekarang":hm(r.end))+" ("+fd(r.end-r.start)+")",r.live?"sedang berjalan":fn(r.tokens)+" token · "+r.status)}"><rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" fill="${colors[r.model]||"#999"}" opacity="${r.status==="SUCCESS"||r.live?1:.5}"/>${r.live?`<rect x="${x}" y="${y}" width="${w}" height="${lh-5}" rx="4" class="stripe" fill="none"/>`:""}${w>70?`<text x="${x+5}" y="${y+12}" style="fill:#fff;font-size:10px">${esc(r.task.slice(0,Math.floor(w/6)))}</text>`:""}</g>`}
   $("#gantt").innerHTML=s+"</svg></div>"}
  // composition + issues
- const c=[["Input",tot.in,"#3b82f6","Input = token prompt yang dikirim ke worker"],["Output",tot.out,"#10b981","Output = token respons worker (termasuk thinking)"],["  ↳ thinking (bagian output)",tot.think,"#8b5cf6","Thinking = token penalaran model (sudah termasuk di dalam Output)"]],cm=Math.max(1,tot.in+tot.out);
- $("#comp").innerHTML=tot.in+tot.out?`<div class="mini" style="height:14px;margin-bottom:10px"><i style="width:${100*tot.in/cm}%;background:#3b82f6"></i><i style="width:${100*tot.out/cm}%;background:#10b981"></i></div>`+
+ const c=[["Input",tot.in,"var(--c1)","Input = token prompt yang dikirim ke worker"],["Output",tot.out,"var(--c2)","Output = token respons worker (termasuk thinking)"],["  ↳ thinking (bagian output)",tot.think,"var(--c3)","Thinking = token penalaran model (sudah termasuk di dalam Output)"]],cm=Math.max(1,tot.in+tot.out);
+ $("#comp").innerHTML=tot.in+tot.out?`<div class="dnwrap">${donutSvg([[tot.in,"var(--c1)","Input"],[Math.max(0,tot.out-tot.think),"var(--c2)","Output"],[Math.min(tot.think,tot.out),"var(--c3)","Thinking"]],fn(tot.in+tot.out))}`+`<div class="dlg">`+
   c.map(([l,v,col,tp])=>`<div class="row" style="justify-content:space-between"><span tabindex="0" data-tip="${T(tp)}"><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
-  `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:fmtEmpty("Belum ada rincian token.","Rincian token dicatat saat worker selesai.");
+  `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div></div></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:fmtEmpty("Belum ada rincian token.","Rincian token dicatat saat worker selesai.");
  const bad=rs.filter(r=>r.status!=="SUCCESS"||r.fb>0).sort((a,b)=>b.end-a.end).slice(0,12);
  $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":fmtEmpty("Tidak ada masalah pada rentang ini.","Semua run sukses tanpa fallback.");
  // tables
