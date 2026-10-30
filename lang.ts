@@ -3,6 +3,7 @@
 // data-* attribute names untouched: only visible text is listed here.
 const PAIRS: [string, string][] = [
   // tema referensi v2
+  ['aria-label="Bentuk grafik"', 'aria-label="Chart shape"'], ['data-sh="bar" class="on">Batang<', 'data-sh="bar" class="on">Bars<'], ['data-sh="area">Area<', 'data-sh="area">Area<'],
   ['"Tingkat SUCCESS: ≥80% Optimal, 50-79% Stable, <50% Warning"', '"SUCCESS rate: ≥80% Optimal, 50-79% Stable, <50% Warning"'],
   ['<span class="dl nt">tanpa pembanding</span>', '<span class="dl nt">no baseline</span>'],
   ['&#9650; baru</span>', '&#9650; new</span>'],
