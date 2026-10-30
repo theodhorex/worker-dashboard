@@ -26,7 +26,7 @@ Worker Dashboard is a monitor and control panel for the people who run **AI work
 > - The **only thing it writes** is the model chain config, atomically, with the last 20 versions kept
 > - It **goes to sleep** when nobody is looking and nothing is running, and wakes up when a worker starts
 
-<img width="1440" alt="Monitor tab: today's tokens and uptime, running workers, per-day chart and hourly activity" src="docs/screens/monitor.jpg" />
+<img width="1440" alt="Monitor tab: stat cards with period deltas, per-day compare chart, running workers, run funnel, token composition, latest runs, provider quota and hourly activity" src="docs/screens/monitor.jpg" />
 
 ## Documentation
 
@@ -38,7 +38,7 @@ The project's notes live in this repository:
 | Integration | [Ledger format, `chain.json`, systemd units](integration/README.md) · [`integration/systemd/`](integration/systemd) |
 | Source | [`server.ts`](server.ts) (data, API, realtime, chain management) · [`claude.ts`](claude.ts) (Claude Code token usage) · [`limits.ts`](limits.ts) (provider quota probes) · [`lang.ts`](lang.ts) (English interface) · [`index.html`](index.html) (the whole interface) · [`run.sh`](run.sh) |
 | Tooling | [`bench.sh`](bench.sh) (memory and CPU footprint) · [`tools/check-html.ts`](tools/check-html.ts) (page sanity) · [`tools/check-en.ts`](tools/check-en.ts) (no Indonesian left in the English view) · [`docs/parity-checklist.md`](docs/parity-checklist.md) and [`docs/parity-audit.md`](docs/parity-audit.md) (every feature of the old interface, checked against the new one) |
-| Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px (captured before the monochrome bento redesign; the layout and styling have changed since) |
+| Screens | [`docs/screens/`](docs/screens): Monitor, Leaderboard and Manage at 1440 px |
 
 The interface ships in **Indonesian** and **English** (switch with the `ID`/`EN` button in the sidebar; the choice is remembered). The manual is in Indonesian; this README and the code comments are in English.
 
@@ -136,7 +136,7 @@ every 1 s (only while a page is connected)
 
 ## Features
 
-<img width="1440" alt="Leaderboard: podium, four boards and the overall champion" src="docs/screens/leaderboard.jpg" />
+<img width="1440" alt="Leaderboard: top three podium, four ranked boards and the full standings table" src="docs/screens/leaderboard.jpg" />
 
 - **Live Workers**: every running worker with its model, task, role, elapsed time, tokens so far, steps, and a last-activity clock that warns when a worker goes quiet
 - **Today And Range Cards**: tokens and uptime today, tokens and uptime over the range with a per-day average, time worked, run count and failures, success rate, tokens per minute, average and longest run, fallback count, each with a sparkline
