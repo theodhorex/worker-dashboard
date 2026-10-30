@@ -35,6 +35,7 @@ button.fold:hover{background:var(--hi);color:var(--fg)}
 .card h2 .sp{flex:1}.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-top:2px}.kpi .l{color:var(--mut);font-size:12px}.kpi .s{color:var(--mut);font-size:12px;margin-top:2px}
 .kpi svg{display:block;margin-top:6px}
 .term{text-decoration:underline dotted var(--mut);text-underline-offset:3px;cursor:help}
+.kpi[role=button]{cursor:pointer}.kpi[role=button][aria-pressed=true]{border-color:var(--acc);outline:1px solid var(--acc)}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mut);font-weight:550;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}th.sorted::after{content:" ▾"}th.sorted.asc::after{content:" ▴"}
@@ -51,9 +52,14 @@ svg text{fill:var(--mut);font-size:10.5px;font-family:var(--mono)}.bar{cursor:po
 #drawer.open{transform:none}#drawer h3{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 pre{background:var(--hi);border-radius:var(--r);padding:var(--s2) 10px;white-space:pre-wrap;word-break:break-word;margin:0;font:12px/1.5 var(--mono);max-height:240px;overflow:auto}
 .kv{display:grid;grid-template-columns:116px 1fr;gap:4px 10px;font-size:12.5px}.kv div:nth-child(odd){color:var(--mut)}.kv div:nth-child(even){word-break:break-word}
+.ddet{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;background:var(--bg)}
+.ddet summary{font-size:12.5px;font-weight:600;color:var(--fg);cursor:pointer;user-select:none}
+.ddet[open] summary{margin-bottom:8px}
+.ddet pre{margin-top:6px;background:var(--card)}
+.cpy{padding:1px 6px;font-size:11px;min-height:22px;vertical-align:middle;margin-left:6px;line-height:1}
 .empty{color:var(--mut);padding:var(--s2) 0}
 [hidden]{display:none!important}
-body[data-tab=kelola] #rng,body[data-tab=kelola] #fp,body[data-tab=kelola] #fm,body[data-tab=kelola] #fs,body[data-tab=kelola] #fq,body[data-tab=kelola] #pause,body[data-tab=kelola] #chipsel,body[data-tab=kelola] #upd,body[data-tab=kelola] #csv{display:none}
+body[data-tab=kelola] #rng,body[data-tab=kelola] #fp,body[data-tab=kelola] #fm,body[data-tab=kelola] #fs,body[data-tab=kelola] #fq,body[data-tab=kelola] #pause,body[data-tab=kelola] #chipsel,body[data-tab=kelola] #upd,body[data-tab=kelola] #csv,body[data-tab=kelola] #csvfilt{display:none}
 .app{display:flex;min-height:100vh}.content{flex:1;min-width:0}
 #side{width:208px;flex:none;position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;padding:var(--s3) 10px;gap:6px;z-index:30;transition:width .15s;overflow:hidden}
 .brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14px;padding:var(--s1) var(--s2) 14px;white-space:nowrap}
@@ -145,11 +151,12 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
   <select id="fp" aria-label="Filter workspace"><option value="">Semua workspace</option></select>
   <select id="fm" aria-label="Filter model"><option value="">Semua model</option></select>
   <select id="fs" aria-label="Filter status"><option value="">Semua status</option></select>
-  <input id="fq" type="search" aria-label="Cari task" placeholder="Cari task…">
+  <input id="fq" type="search" aria-label="Cari task" placeholder="cari task, atau model:glm status:failed">
   <span class="sp"></span>
   <span class="mut" id="upd"></span>
   <button class="btn" id="pause" aria-label="Jeda pembaruan otomatis" aria-pressed="false" title="Jeda pembaruan otomatis">⏸</button>
   <a class="btn" id="csv" href="/api/export.csv" aria-label="Unduh CSV" style="text-decoration:none;color:inherit">CSV</a>
+  <button type="button" class="btn" id="csvfilt" aria-label="Unduh CSV tersaring" title="Unduh CSV run tersaring">CSV tersaring</button>
  </div>
  <div class="row" id="chipsel" style="margin-top:6px"></div>
 </header>
@@ -180,7 +187,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
  <div class="card"><h2>Per model</h2><div class="scroll" id="tmod"></div></div>
 </div>
 
-<div class="card"><h2>Semua run <span class="sp"></span><span class="mut" id="cnt"></span></h2><div class="scroll" id="truns"></div><div class="row" style="margin-top:8px"><button class="btn" id="more">Tampilkan lebih banyak</button></div></div>
+<div class="card"><h2>Semua run <span class="sp"></span><span class="chips" id="colpre" role="group" aria-label="Preset kolom"><button type="button" data-col="ringkas">Ringkas</button><button type="button" data-col="lengkap" class="on">Lengkap</button></span><span class="mut" id="cnt"></span></h2><div class="scroll" id="truns"></div><div class="row" style="margin-top:8px"><button class="btn" id="more">Tampilkan lebih banyak</button></div></div>
 </main>
 
 <main id="v-leaderboard" hidden>
@@ -261,8 +268,8 @@ const CODE={"deepseek-v4.1-flash-free":"Forge · DeepSeek","glm-5.3-flash-free":
 const mname=m=>CODE[m]||m;
 const PAL=["#3b82f6","#f59e0b","#10b981","#ef4444","#8b5cf6","#ec4899","#14b8a6","#84cc16","#a3a3a3"];
 let D={runs:[],live:[],now:Date.now()/1000}, colors={};
-const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",hide:[],sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},limit:40};
- try{Object.assign(s,JSON.parse(localStorage.getItem("wd")||"{}"))}catch{}; s.limit=40; return s})();
+const S=(()=>{let s={lbDays:7,lbBy:"model",days:7,project:"",model:"",status:"",q:"",day:"",metric:"tokens",hide:[],cols:"lengkap",sort:{runs:["end",-1],proj:["tok",-1],mod:["tok",-1]},limit:40};
+ try{Object.assign(s,JSON.parse(localStorage.getItem("wd")||"{}"))}catch{}; s.cols=s.cols||"lengkap"; s.limit=40; return s})();
 const save=()=>{try{localStorage.setItem("wd",JSON.stringify(S))}catch{}};
 
 // ---------- aggregation helpers
@@ -272,10 +279,37 @@ function hourBuckets(runs,now){ // day -> hour -> [intervals]
  for(const[s,e]of all){let t=s;while(t<e){const d=new Date(t*1000);d.setMinutes(0,0,0);const he=d.getTime()/1000+3600,seg=Math.min(e,he),k=dk(t),h=new Date(t*1000).getHours();((b[k]??={})[h]??=[]).push([t,seg]);t=seg}}
  return b}
 const liveOk=l=>(!S.project||l.project===S.project)&&(!S.model||l.model===S.model);
+function parseQuery(q){
+ const keys={},words=[],valid=new Set(["model","status","project","task","role"]);
+ for(const token of(q||"").trim().split(/\s+/)){
+  if(!token)continue;
+  const idx=token.indexOf(":");
+  if(idx>0){
+   const k=token.slice(0,idx).toLowerCase(),v=token.slice(idx+1).toLowerCase();
+   if(valid.has(k)){keys[k]=v;continue}
+  }
+  words.push(token);
+ }
+ return{keys,text:words.join(" ").toLowerCase(),words};
+}
 function filt(){
  const cut=S.days>=3650?0:(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()/1000-(S.days-1)*86400})();
- const q=S.q.toLowerCase();
- return D.runs.filter(r=>r.end>=cut&&(!S.project||r.project===S.project)&&(!S.model||r.model===S.model)&&(!S.status||r.status===S.status)&&(!S.day||dk(r.end)===S.day)&&(!q||(r.task+r.project+r.model).toLowerCase().includes(q)))}
+ const pq=parseQuery(S.q);
+ return D.runs.filter(r=>{
+  if(r.end<cut)return false;
+  if(S.project&&r.project!==S.project)return false;
+  if(S.model&&r.model!==S.model)return false;
+  if(S.status&&(S.status==="!SUCCESS"?r.status==="SUCCESS":r.status!==S.status))return false;
+  if(S.day&&dk(r.end)!==S.day)return false;
+  if(pq.keys.model){const mm=pq.keys.model;if(!r.model.toLowerCase().includes(mm)&&!mname(r.model).toLowerCase().includes(mm))return false}
+  if(pq.keys.status){const st=pq.keys.status;if(st.startsWith("!")?!r.status.toLowerCase().includes(st.slice(1)):!r.status.toLowerCase().includes(st))return false}
+  if(pq.keys.project&&!(r.project||"").toLowerCase().includes(pq.keys.project))return false;
+  if(pq.keys.task&&!(r.task||"").toLowerCase().includes(pq.keys.task))return false;
+  if(pq.keys.role&&!(r.role||"").toLowerCase().includes(pq.keys.role))return false;
+  if(pq.text&&!(r.task+r.project+r.model).toLowerCase().includes(pq.text))return false;
+  return true;
+ });
+}
 function agg(rs,key){const m=new Map();for(const r of rs){const k=key(r);let o=m.get(k);if(!o){o={k,runs:0,ok:0,tok:0,work:0,iv:[],in:0,out:0,think:0,cache:0,fb:0,max:0};m.set(k,o)}
  o.runs++;if(r.status==="SUCCESS")o.ok++;o.tok+=r.tokens;o.work+=r.end-r.start;o.iv.push([r.start,r.end]);o.fb+=r.fb||0;if(r.usage){o.in+=r.usage.in;o.out+=r.usage.out;o.think+=r.usage.think;o.cache+=r.usage.cache}o.max=Math.max(o.max,r.tokens)}
  return[...m.values()].map(o=>(o.up=union(o.iv),o))}
@@ -291,7 +325,7 @@ document.addEventListener("focusin",e=>{const t=e.target.closest?.("[data-tip]")
 document.addEventListener("focusout",hideTip);
 window.addEventListener("scroll",hideTip,true);
 const T=(...l)=>esc(l.join("\n")).replace(/\n/g,"<br>");
-const HTIP={tok:"Token = input + output; cache dibaca terpisah",tokens:"Token = input + output; cache dibaca terpisah",comp:"Rincian = proporsi token input (biru) dan output (hijau)",in:"In = token input (input_tokens)",out:"Out = token output (termasuk thinking)",think:"Thinking = token penalaran (bagian dari output)",cache:"Cache dibaca = konteks dari cache (terpisah dari total token)",up:"Uptime = gabungan interval run, run paralel dihitung sekali",ok:"Sukses = SUCCESS / semua run",avg:"Rata²/run = total token / semua run",dur:"Durasi = waktu selesai dikurangi waktu mulai",tpm:"Laju = token / menit kerja (muncul bila durasi > 30 dtk)",fb:"Fallback = langkah rantai yang gagal",files:"Berkas diubah = jumlah berkas pada bagian Files changed laporan"};
+const HTIP={tok:"Token = input + output; cache dibaca terpisah",tokens:"Token = input + output; cache dibaca terpisah",comp:"Rincian = proporsi token input (biru) dan output (hijau)",in:"In = token input (input_tokens)",out:"Out = token output (termasuk thinking)",think:"Thinking = token penalaran (bagian dari output)",cache:"Cache dibaca = konteks dari cache (terpisah dari total token)",up:"Uptime = gabungan interval run, run paralel dihitung sekali",ok:"Sukses = SUCCESS / semua run",avg:"Rata²/run = total token / semua run",dur:"Durasi = waktu selesai dikurangi waktu mulai",tpm:"Laju = token / menit kerja (muncul bila durasi > 30 dtk)",fb:"Fallback = langkah rantai yang gagal",files:"Berkas diubah = jumlah berkas pada bagian Files changed laporan",role:"Peran = peran worker pada rantai",slot:"Slot = slot worker yang mengerjakan task"};
 const STG={run:["ok","●",1],ok:["ok","✓"],bad:["bad","✕"],warn:["warn","!"],lim:["warn","!"],ready:["","○"],off:["off","–"]};
 function stPill(kind,text,tip){const[c,g,p]=STG[kind]||["","•"];return`<span class="st${c?" "+c:""}"${tip?` data-tip="${tip}"`:""}><i${p?' class="pulse"':""} aria-hidden="true">${g}</i>${esc(text)}</span>`}
 
@@ -312,16 +346,16 @@ function render(){
  const fails=rs.filter(r=>r.status!=="SUCCESS").length, tpm=tot.work>60?tot.tok/(tot.work/60):0;
  const lvTok=D.live.filter(liveOk).reduce((a,l)=>a+(l.tok?l.tok.in+l.tok.out:0),0);
  const kp=[["Token hari ini",fn(tdA.tok+lvTok),`${tdA.runs} run`+(lvTok?` · +${fn(lvTok)} berjalan`:""),dtok,T("Token = input + output; cache dibaca terpisah (run selesai hari ini + worker berjalan)")],["Uptime hari ini",fd(dayUp[td]||0),"worker aktif",dup,T("Uptime = gabungan interval run hari ini, run paralel dihitung sekali")],["Token (rentang)",fn(tot.tok),`rata-rata ${fn(tot.tok/nd)}/hari`,dtok,T("Token = input + output; cache dibaca terpisah")],
-  ["Uptime (rentang)",fd(upTot),`rata-rata ${fd(upTot/nd)}/hari`,dup,T("Uptime = gabungan interval run, run paralel dihitung sekali")],["Waktu kerja",fd(tot.work),"jumlah durasi tiap worker",[],T("Waktu kerja = jumlah durasi tiap worker (run paralel dijumlahkan)")],["Run",nf.format(tot.runs),`${fails} gagal/timeout`,druns,T("Run = semua run selesai pada rentang aktif · klik untuk saring bukan SUCCESS")],
-  ["Sukses",tot.runs?Math.round(100*tot.ok/tot.runs)+"%":"-",`${tot.ok} dari ${tot.runs}`,[],T("Sukses = SUCCESS / semua run · klik untuk saring SUCCESS")],["Laju",fn(tpm)+"/mnt","token per menit kerja",[],T("Laju = token / menit kerja (aktif bila waktu kerja > 60 dtk)")],
+  ["Uptime (rentang)",fd(upTot),`rata-rata ${fd(upTot/nd)}/hari`,dup,T("Uptime = gabungan interval run, run paralel dihitung sekali")],["Waktu kerja",fd(tot.work),"jumlah durasi tiap worker",[],T("Waktu kerja = jumlah durasi tiap worker (run paralel dijumlahkan)")],["Run",nf.format(tot.runs),`${fails} gagal/timeout`,druns,T("Run = semua run selesai pada rentang aktif · klik untuk saring bukan SUCCESS"),"!SUCCESS"],
+  ["Sukses",tot.runs?Math.round(100*tot.ok/tot.runs)+"%":"-",`${tot.ok} dari ${tot.runs}`,[],T("Sukses = SUCCESS / semua run · klik untuk saring SUCCESS"),"SUCCESS"],["Laju",fn(tpm)+"/mnt","token per menit kerja",[],T("Laju = token / menit kerja (aktif bila waktu kerja > 60 dtk)")],
   ["Durasi rata-rata",fd(tot.runs?tot.work/tot.runs:0),`terlama ${fd(Math.max(0,...rs.map(r=>r.end-r.start)))}`,[],T("Durasi rata-rata = waktu kerja / semua run")],["Fallback",nf.format(tot.fb),"langkah rantai gagal",[],T("Fallback = langkah rantai yang gagal")]];
- $("#kpi").innerHTML=kp.map(([l,v,s,sp,tp])=>`<div class="card kpi" tabindex="0" data-tip="${tp}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
+ $("#kpi").innerHTML=kp.map(([l,v,s,sp,tp,st])=>`<div class="card kpi" tabindex="0" data-tip="${tp}"${st?` role="button" data-st="${st}" aria-pressed="${S.status===st}"`:""}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${spark(sp)}</div>`).join("");
  // live
  const lv=D.live.filter(liveOk),lvTxt=lv.length+" aktif";if($("#livet").textContent!==lvTxt)$("#livet").textContent=lvTxt;$("#liveb .dot").className="dot"+(lv.length?" on":"");
  const tdFail=todayRs.filter(r=>r.status!=="SUCCESS").length,limModels=new Set(S.model?[S.model]:[...D.runs.filter(r=>!S.project||r.project===S.project).map(r=>r.model),...lv.map(l=>l.model)]),limCnt=[...limModels].filter(modelLimited).length;
  const slHtml=`<span class="${lv.length?"ok":"mut"}"><i${lv.length?' class="pulse"':""} aria-hidden="true">${lv.length?"●":"○"}</i> <b>${lv.length}</b> berjalan</span><span class="sep" aria-hidden="true">·</span><span class="${limCnt?"warn":"mut"} term" tabindex="0" data-tip="${T("LIMIT = model pada filter aktif yang kuotanya habis atau terkena batas")}">${limCnt?'<i aria-hidden="true">!</i> ':""}<b>${limCnt}</b> LIMIT</span><span class="sep" aria-hidden="true">·</span><span><i class="ok" aria-hidden="true">✓</i> <b>${tdA.runs}</b> selesai hari ini</span><span class="sep" aria-hidden="true">·</span><span class="${tdFail?"bad":"mut"}">${tdFail?'<i aria-hidden="true">✕</i> ':""}<b>${tdFail}</b> gagal</span><span class="sep" aria-hidden="true">·</span><span><b>${fn(tdA.tok+lvTok)}</b> token hari ini</span>`;
  if($("#statusline").innerHTML!==slHtml)$("#statusline").innerHTML=slHtml;
- $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
+ $("#live").innerHTML=lv.length?`<table><thead><tr><th>Workspace</th><th>Slot</th><th>Task</th><th>Model</th><th>Peran</th><th>Mulai</th><th class="n">Berjalan</th><th class="n">Token</th><th class="n">Langkah</th><th class="n">Aktivitas</th></tr></thead><tbody>`+lv.map(l=>`<tr data-id="${esc(l.id)}" tabindex="0"><td><span class="dot on" style="display:inline-block;margin-right:6px"></span>${esc(l.project)}</td><td>${esc(l.slot)}</td><td>${esc(l.task)}</td><td><span class="sw" style="background:${colors[l.model]||"#999"}"></span>${esc(mname(l.model))}${limTag(l.model)}</td><td>${esc(l.role)}</td><td>${hm(l.start)}</td><td class="n" data-el="${l.start}">${fd(now-l.start)}</td><td class="n" data-tip="${l.tok?T("Input "+fn(l.tok.in),"Output "+fn(l.tok.out),"Cache "+fn(l.tok.cache)):T("Belum ada rincian token")}">${l.tok?fn(l.tok.in+l.tok.out):"-"}</td><td class="n">${l.tok?l.tok.steps:"-"}</td><td class="n ${now-l.act>600?"bad":now-l.act>300?"warn":""}" data-lact="${l.act}" data-tip="${T(l.hasReport?"Laporan awal sudah ditulis":"Laporan awal belum ditulis","Terakhir ada berkas hasil berubah: "+hm(l.act))}">${ago(now-l.act)}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada worker yang berjalan.</div>';
  // days chart
  const M=S.metric, val=d=>M==="tokens"?d.tok:M==="up"?(dayUp[d.k]||0):d.runs, fmt=M==="tokens"?fn:M==="up"?fd:nf.format.bind(nf);
  const models=[...new Set(rs.map(r=>r.model))];
@@ -364,7 +398,7 @@ function render(){
   c.map(([l,v,col,tp])=>`<div class="row" style="justify-content:space-between"><span tabindex="0" data-tip="${T(tp)}"><i class="sw" style="background:${col}"></i>${l}</span><b>${fn(v)} <span class="mut">(${(100*v/cm).toFixed(0)}%)</span></b></div>`).join("")+
   `<div class="row" style="justify-content:space-between;margin-top:6px"><span tabindex="0" data-tip="${T("Token = input + output; cache dibaca dihitung terpisah dari total")}"><i class="sw" style="background:#a3a3a3"></i>Cache dibaca (tidak dihitung di total)</span><b>${fn(tot.cache)}</b></div><div class="mut" style="margin-top:8px">Dari ${rs.filter(r=>r.usage).length} dari ${rs.length} run yang punya rincian token (sisanya hanya total).</div>`:'<div class="empty">Belum ada rincian token.</div>';
  const bad=rs.filter(r=>r.status!=="SUCCESS"||r.fb>0).sort((a,b)=>b.end-a.end).slice(0,12);
- $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada masalah pada rentang ini.</div>';
+ $("#issues").innerHTML=bad.length?`<table><tbody>`+bad.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td>${dk(r.end).slice(5)} ${hm(r.end)}</td><td>${esc(r.task)}</td><td>${esc(mname(r.model))}</td><td>${stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</td><td class="n">${r.fb?r.fb+" fallback":""}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Tidak ada masalah pada rentang ini.</div>';
  // tables
  const thTip=(k,c)=>{const h=k!=="runs"&&c==="in"?HTIP.comp:HTIP[c];return h?` tabindex="0" data-tip="${T(h)}"`:""};
  const mk=(el,key,rows,cols)=>{const[sk,sd]=S.sort[key];rows=rows.slice().sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x==="string"?x.localeCompare(y):x-y)*sd});
@@ -375,12 +409,58 @@ function render(){
  mk("#tproj","proj",pa,[["Workspace",o=>esc(o.k),"k"],...common]);
  mk("#tmod","mod",ma,[["Model",o=>`<i class="sw" style="background:${colors[o.k]}"></i>${esc(mname(o.k))}`,"k"],...common]);
  // runs
- const[rk,rd]=S.sort.runs,rows=rs.map(r=>({...r,dur:r.end-r.start,name:r.task})).sort((a,b)=>{const x=a[rk],y=b[rk];return(typeof x==="string"?x.localeCompare(y):x-y)*rd});
- const col=[["Selesai",r=>dk(r.end).slice(5)+" "+hm(r.end),"end"],["Workspace",r=>esc(r.project),"project"],["Task",r=>esc(r.task),"task"],["Model",r=>`<i class="sw" style="background:${colors[r.model]}"></i>${esc(mname(r.model))}`,"model"],["Status",r=>stPill(r.status==="SUCCESS"?"ok":"bad",r.status),"status"],["Token",r=>fn(r.tokens),"tokens","n"],["In",r=>r.usage?fn(r.usage.in):"","tokens","n"],["Out",r=>r.usage?fn(r.usage.out):"","tokens","n"],["Durasi",r=>fd(r.dur),"dur","n"],["Token/mnt",r=>r.dur>30?fn(r.tokens/(r.dur/60)):"","tokens","n"],["FB",r=>r.fb||"","fb","n"]];
- $("#truns").innerHTML=`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
+ const[rk,rd]=S.sort.runs;
+ const rows=rs.map(r=>({
+  ...r,
+  dur:r.end-r.start,
+  name:r.task,
+  in:r.usage?.in||0,
+  out:r.usage?.out||0,
+  think:r.usage?.think||0,
+  cache:r.usage?.cache||0,
+  tpm:(r.end-r.start)>30?r.tokens/((r.end-r.start)/60):0,
+  files:r.files||0,
+  role:r.role||"",
+  slot:r.slot||""
+ })).sort((a,b)=>{
+  const x=a[rk]??0,y=b[rk]??0;
+  return(typeof x==="string"?x.localeCompare(y):x-y)*rd;
+ });
+ const colsRingkas=[
+  ["Selesai",r=>dk(r.end).slice(5)+" "+hm(r.end),"end"],
+  ["Task",r=>esc(r.task),"task"],
+  ["Model",r=>`<i class="sw" style="background:${colors[r.model]}"></i>${esc(mname(r.model))}`,"model"],
+  ["Status",r=>stPill(r.status==="SUCCESS"?"ok":"bad",r.status),"status"],
+  ["Token",r=>fn(r.tokens),"tokens","n"],
+  ["Durasi",r=>fd(r.dur),"dur","n"]
+ ];
+ const colsLengkap=[
+  ["Selesai",r=>dk(r.end).slice(5)+" "+hm(r.end),"end"],
+  ["Workspace",r=>esc(r.project),"project"],
+  ["Peran",r=>esc(r.role||""),"role"],
+  ["Slot",r=>esc(r.slot||""),"slot"],
+  ["Task",r=>esc(r.task),"task"],
+  ["Model",r=>`<i class="sw" style="background:${colors[r.model]}"></i>${esc(mname(r.model))}`,"model"],
+  ["Status",r=>stPill(r.status==="SUCCESS"?"ok":"bad",r.status),"status"],
+  ["Token",r=>fn(r.tokens),"tokens","n"],
+  ["In",r=>r.usage?fn(r.usage.in):"","in","n"],
+  ["Out",r=>r.usage?fn(r.usage.out):"","out","n"],
+  ["Thinking",r=>r.usage?fn(r.usage.think):"","think","n"],
+  ["Cache dibaca",r=>r.usage?fn(r.usage.cache):"","cache","n"],
+  ["Durasi",r=>fd(r.dur),"dur","n"],
+  ["Token/mnt",r=>r.dur>30?fn(r.tokens/(r.dur/60)):"","tpm","n"],
+  ["FB",r=>r.fb||"","fb","n"],
+  ["Berkas diubah",r=>r.files?nf.format(r.files):"","files","n"]
+ ];
+ const col=S.cols==="ringkas"?colsRingkas:colsLengkap;
+ $("#truns").innerHTML=`<table><thead><tr>`+col.map(c=>`<th scope="col" data-s="runs:${c[2]}" class="${c[3]||""} ${rk===c[2]?"sorted"+(rd>0?" asc":""):""}"${thTip("runs",c[2])}>${c[0]}</th>`).join("")+`</tr></thead><tbody>`+rows.slice(0,S.limit).map(r=>`<tr data-id="${esc(r.id)}" tabindex="0">`+col.map(c=>`<td class="${c[3]||""}">${c[1](r)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
  $("#cnt").textContent=`${Math.min(S.limit,rows.length)} dari ${rows.length}`;$("#more").style.display=rows.length>S.limit?"":"none";
+ document.querySelectorAll("#colpre button").forEach(b=>b.classList.toggle("on",b.dataset.col===(S.cols||"lengkap")));
  // chips
- const act=[S.project&&["project",S.project],S.model&&["model",mname(S.model)],S.status&&["status",S.status],S.day&&["day",S.day],S.q&&["q",S.q]].filter(Boolean);
+ const stLab=S.status==="!SUCCESS"?"bukan SUCCESS":S.status;
+ const pq=parseQuery(S.q);
+ const qChips=Object.keys(pq.keys).length?[...Object.entries(pq.keys).map(([k,v])=>[`q:${k}`,`${k}:${v}`]),...(pq.text?[["q:text",pq.text]]:[])]:(S.q?[["q",S.q]]:[]);
+ const act=[S.project&&["project",S.project],S.model&&["model",mname(S.model)],S.status&&["status",stLab],S.day&&["day",S.day],...qChips].filter(Boolean);
  $("#chipsel").innerHTML=act.map(([k,v])=>`<button type="button" class="tag btn" data-clear="${k}" aria-label="Hapus filter ${esc(v)}">${esc(v)} ✕</button>`).join("");
  document.querySelectorAll("#rng button").forEach(b=>b.classList.toggle("on",+b.dataset.d===S.days));
  document.querySelectorAll("#metric button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.metric));
@@ -395,17 +475,42 @@ function fillSelects(){
 
 const fixTh=r=>r.querySelectorAll("thead th:not([scope])").forEach(e=>e.scope="col");
 // ---------- drawer
-async function openRun(id,keep){drawerId=id;drawerAt=Date.now();const keepTop=keep?$("#drawer").scrollTop:0;
+let lastTrigger=null;
+function closeDrawer(){
+ const dr=$("#drawer");if(!dr||!dr.classList.contains("open"))return;
+ dr.classList.remove("open");drawerId=null;
+ if(lastTrigger&&lastTrigger.focus)lastTrigger.focus();lastTrigger=null;
+}
+async function openRun(id,keep,triggerEl){
+ if(triggerEl)lastTrigger=triggerEl;
+ else if(!keep&&document.activeElement)lastTrigger=document.activeElement;
+ drawerId=id;drawerAt=Date.now();const keepTop=keep?$("#drawer").scrollTop:0;
  const r=D.runs.find(x=>x.id===id)||D.live.find(x=>x.id===id);if(!r)return;const live=!r.end,end=live?D.now:r.end,u=r.usage||r.tok;
  document.querySelectorAll("tr.sel").forEach(e=>e.classList.remove("sel"));
  const dr=$("#drawer");dr.classList.add("open");
- const kv=[["Workspace",r.project],["Task",r.task],["Model",`${mname(r.model)} (${r.model})`],["Peran / slot",`${r.role||"-"} / ${r.slot||"-"}`],["Status",live?stPill("run","RUNNING"):stPill(r.status==="SUCCESS"?"ok":"bad",r.status),1],["Mulai",new Date(r.start*1000).toLocaleString("id-ID")],["Selesai",live?"berjalan…":new Date(r.end*1000).toLocaleString("id-ID")],["Durasi",fd(end-r.start)],["Token total",live?(r.tok?nf.format(r.tok.in+r.tok.out)+" (sementara)":"-"):nf.format(r.tokens)],["Token/menit",!live&&end-r.start>30?fn(r.tokens/((end-r.start)/60)):"-"],["Input",u?nf.format(u.in):"-"],["Output",u?nf.format(u.out):"-"],["Thinking",u?nf.format(u.think):"-"],["Cache dibaca",u?nf.format(u.cache):"-"],...(live?[["Langkah",r.tok?r.tok.steps:"-"],["Aktivitas terakhir",ago(D.now-r.act)],["Laporan awal",r.hasReport?"sudah ditulis":"belum"]]:[]),["Fallback",r.fb||0],["Sumber",r.src||"ledger"],["Folder",r.workdir||"-"]];
- dr.innerHTML=`<div class="row"><b style="font-size:15px">${esc(r.task)}</b><span class="sp"></span><button class="btn" id="dx" aria-label="Tutup rincian">✕</button></div><div class="kv" style="margin-top:10px">${kv.map(([a,b,raw])=>`<div>${a}</div><div>${raw?b:esc(b)}</div>`).join("")}</div><div id="dd" class="mut" style="margin-top:12px">Memuat rincian…</div>`;
- $("#dx").onclick=()=>{dr.classList.remove("open");drawerId=null};dr.scrollTop=keepTop;
- try{const d=await(await fetch("/api/run?id="+encodeURIComponent(id))).json();if(!d){$("#dd").textContent="";return}
-  const sec=(t,x)=>x?`<h3>${t}</h3><pre>${esc(x)}</pre>`:"";
-  $("#dd").className="";$("#dd").innerHTML=sec("Rantai worker",d.chain)+sec("Log model",d.models)+sec("Selesai (Done)",d.done)+sec("Berkas diubah",d.files)+sec("Verifikasi",d.verification)+sec("Skill dipakai",d.skills)+sec("Masalah / asumsi",d.problems)||'<div class="mut">Tidak ada rincian tambahan.</div>'}catch{$("#dd").textContent="Gagal memuat rincian."}
+ const cpy=(v,l)=>v?`<button type="button" class="btn sm cpy" data-copy="${esc(v)}" title="${l}" aria-label="${l}">📋</button>`:"";
+ const kvId=[["ID",`${esc(r.id)} ${cpy(r.id,"Salin ID run")}`,1],["Workspace",esc(r.project),1],["Task",esc(r.task),1],["Model",`${esc(mname(r.model))} (${esc(r.model)})`,1],["Peran / slot",`${esc(r.role||"-")} / ${esc(r.slot||"-")}`,1],["Status",live?stPill("run","RUNNING"):stPill(r.status==="SUCCESS"?"ok":"bad",r.status),1],["Folder",`${esc(r.workdir||"-")} ${cpy(r.workdir,"Salin Folder")}`,1],["Sumber",esc(r.src||"ledger"),1],["Fallback",r.fb||0]];
+ const kvTime=[["Mulai",new Date(r.start*1000).toLocaleString("id-ID")],["Selesai",live?"berjalan…":new Date(r.end*1000).toLocaleString("id-ID")],["Durasi",fd(end-r.start)]];
+ const kvTok=[["Token total",live?(r.tok?nf.format(r.tok.in+r.tok.out)+" (sementara)":"-"):nf.format(r.tokens)],["Token/menit",!live&&end-r.start>30?fn(r.tokens/((end-r.start)/60)):"-"],["Input",u?nf.format(u.in):"-"],["Output",u?nf.format(u.out):"-"],["Thinking",u?nf.format(u.think):"-"],["Cache dibaca",u?nf.format(u.cache):"-"],...(live?[["Langkah",r.tok?r.tok.steps:"-"],["Aktivitas terakhir",ago(D.now-r.act)],["Laporan awal",r.hasReport?"sudah ditulis":"belum"]]:[])];
+ const mkKv=pairs=>`<div class="kv">${pairs.map(([a,b,raw])=>`<div>${a}</div><div>${raw?b:esc(b)}</div>`).join("")}</div>`;
+ dr.innerHTML=`<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div class="row" style="gap:8px;align-items:center"><b style="font-size:15px;word-break:break-word">${esc(r.task)}</b>${live?stPill("run","RUNNING"):stPill(r.status==="SUCCESS"?"ok":"bad",r.status)}</div><div class="mut" style="margin-top:4px;font-size:12px">${esc(mname(r.model))} · ${fd(end-r.start)} · ${fn(live?(r.tok?r.tok.in+r.tok.out:0):r.tokens)} token · ${r.fb||0} fallback</div></div><button type="button" class="btn sm" id="dx" aria-label="Tutup rincian">✕</button></div>
+ <details open class="ddet"><summary><b>Identitas</b></summary>${mkKv(kvId)}</details>
+ <details open class="ddet"><summary><b>Waktu</b></summary>${mkKv(kvTime)}</details>
+ <details open class="ddet"><summary><b>Token</b></summary>${mkKv(kvTok)}</details>
+ <div id="dd" style="margin-top:10px"><div class="mut">Memuat rincian…</div></div>`;
+ $("#dx").onclick=closeDrawer;dr.scrollTop=keepTop;
+ try{const d=await(await fetch("/api/run?id="+encodeURIComponent(id))).json();if(!d){$("#dd").innerHTML="";return}
+  const sec=(t,x,op)=>x?`<details class="ddet"${op?" open":""}><summary><b>${t}</b></summary><pre>${esc(x)}</pre></details>`:"";
+  const body=sec("Rantai worker",d.chain,false)+sec("Log model",d.models,false)+sec("Selesai (Done)",d.done,true)+sec("Berkas diubah",d.files,true)+sec("Verifikasi",d.verification,false)+sec("Skill dipakai",d.skills,false)+sec("Masalah / asumsi",d.problems,false);
+  $("#dd").innerHTML=body||'<div class="mut">Tidak ada rincian tambahan.</div>'}catch{$("#dd").innerHTML='<div class="mut bad">Gagal memuat rincian.</div>'}
  dr.scrollTop=keepTop}
+$("#drawer").addEventListener("click",e=>{
+ const b=e.target.closest(".cpy");if(!b)return;
+ const v=b.dataset.copy;if(!v)return;
+ if(navigator.clipboard?.writeText){
+  navigator.clipboard.writeText(v).then(()=>{const o=b.textContent;b.textContent="✓";setTimeout(()=>{b.textContent=o},1200)}).catch(()=>{});
+ }
+});
 
 // ---------- fold
 let FOLD={};try{const f=JSON.parse(localStorage.getItem("wd-fold")||"{}");if(f&&typeof f==="object"&&!Array.isArray(f))FOLD=f}catch{}
@@ -432,19 +537,39 @@ document.addEventListener("click",e=>{
   x.querySelector(":scope>button.fold")?.setAttribute("aria-expanded",String(!closed));
   if(closed)FOLD[key]=1;else delete FOLD[key];saveFold();return}
  if((x=t.closest("#rng button"))){S.days=+x.dataset.d;S.day="";}
+ else if((x=t.closest(".card.kpi[data-st]"))){const st=x.dataset.st;S.status=S.status===st?"":st}
  else if((x=t.closest("#metric button"))){S.metric=x.dataset.m}
  else if((x=t.closest("[data-hide]"))){const m=x.dataset.hide;S.hide=S.hide.includes(m)?S.hide.filter(v=>v!==m):[...S.hide,m]}
- else if((x=t.closest("[data-clear]"))){S[x.dataset.clear]="";if(x.dataset.clear==="q")$("#fq").value=""}
- else if((x=t.closest("th[data-s]"))){const[k,c]=x.dataset.s.split(":"),s=S.sort[k];S.sort[k]=[c,s[0]===c?-s[1]:(c==="k"||c==="project"||c==="task"||c==="model"||c==="status"?1:-1)]}
+ else if((x=t.closest("[data-clear]"))){
+  const cl=x.dataset.clear;
+  if(cl==="q"){S.q="";$("#fq").value=""}
+  else if(cl.startsWith("q:")){
+   const ck=cl.slice(2);
+   if(ck==="text"){const qp=parseQuery(S.q);S.q=Object.entries(qp.keys).map(([k,v])=>`${k}:${v}`).join(" ")}
+   else{S.q=S.q.replace(new RegExp(`\\b${ck}:\\S*`,"gi"),"").trim().replace(/\s+/g," ")}
+   $("#fq").value=S.q;
+  }
+  else{S[cl]=""}
+ }
+ else if((x=t.closest("#colpre button"))){S.cols=x.dataset.col}
+ else if((x=t.closest("th[data-s]"))){const[k,c]=x.dataset.s.split(":"),s=S.sort[k];S.sort[k]=[c,s[0]===c?-s[1]:(["k","project","task","model","status","role","slot"].includes(c)?1:-1)]}
  else if((x=t.closest("[data-day]"))){S.day=S.day===x.dataset.day?"":x.dataset.day}
  else if((x=t.closest("tr[data-f]"))){const[k,v]=x.dataset.f.split(/:(.*)/s);const f=k==="proj"?"project":"model";S[f]=S[f]===v?"":v}
- else if((x=t.closest("[data-id]"))){openRun(x.dataset.id);return}
+ else if((x=t.closest("[data-id]"))){openRun(x.dataset.id,false,x);return}
  else if(t.id==="more"){S.limit+=60}
  else if(t.id==="pause"){paused=!paused;t.textContent=paused?"▶":"⏸";t.setAttribute("aria-pressed",String(paused));paused?disconnect():(connect(),load());return}
  else return;
  save();fillSelects();render()});
 $("#fp").onchange=e=>{S.project=e.target.value;save();render()};$("#fm").onchange=e=>{S.model=e.target.value;save();render()};$("#fs").onchange=e=>{S.status=e.target.value;save();render()};
 $("#fq").oninput=e=>{S.q=e.target.value;save();render()};$("#gday").onchange=e=>{S.day=e.target.value;save();render()};
+function exportFilteredCsv(){
+ const rs=filt(),h="start,end,project,task,model,role,status,tokens,input,output,thinking,cache_read,duration_s,fallbacks,files_changed";
+ const escC=v=>{const s=String(v??"");return/[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+ const lines=[h,...rs.map(r=>[new Date(r.start*1000).toISOString(),new Date(r.end*1000).toISOString(),escC(r.project),escC(r.task),escC(r.model),escC(r.role||""),escC(r.status),r.tokens,r.usage?.in??"",r.usage?.out??"",r.usage?.think??"",r.usage?.cache??"",Math.round(r.end-r.start),r.fb||0,r.files||0].join(","))].join("\n");
+ const blob=new Blob([lines],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=u;a.download="workers-filtered.csv";document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
+}
+$("#csvfilt").onclick=exportFilteredCsv;
 let gAt=0,kbPrev=null;
 const kbOpen=()=>!$("#kbback").hidden;
 function toggleKb(force){
@@ -460,11 +585,13 @@ document.addEventListener("keydown",e=>{
  const a=document.activeElement,inField=!!(a&&(a.isContentEditable||["INPUT","SELECT","TEXTAREA"].includes(a.tagName)));
  if(e.key==="Escape"){
   if(kbOpen()){e.preventDefault();toggleKb(false);return}
-  if($("#drawer").classList.contains("open")){$("#drawer").classList.remove("open");drawerId=null}
+  if($("#drawer").classList.contains("open")){closeDrawer();return}
   if(inField)a.blur();
   gAt=0;return}
  if(kbOpen()&&e.key==="Tab"){e.preventDefault();$("#kbclose").focus();return}
  if(inField||e.ctrlKey||e.metaKey||e.altKey)return;
+ if((e.key==="Enter"||e.key===" ")&&a&&(x=a.closest(".card.kpi[data-st]"))){e.preventDefault();x.click();return}
+ if((e.key==="Enter"||e.key===" ")&&a&&(x=a.closest("[data-id]"))&&!a.closest("button,select,input,a")){e.preventDefault();openRun(x.dataset.id,false,x);return}
  if(e.key==="?"){e.preventDefault();gAt=0;toggleKb();return}
  if(e.key==="/"){e.preventDefault();gAt=0;toggleKb(false);if(document.body.dataset.tab!=="pantau")setTab("pantau");const q=$("#fq");q.focus();q.select();return}
  const k=e.key.toLowerCase();
@@ -587,7 +714,7 @@ $("#kdefault").onclick=()=>{draft=clone(CH.defaults);touch();kmsg=["Default dimu
 $("#kshow").onchange=e=>{KS.show=e.target.value;renderKelola()};
 $("#kcatr").onclick=async()=>{$("#kcatr").disabled=true;kmsg=["Membaca katalog dari CLI…",""];renderKelola();try{CH=await(await fetch("/api/chain/catalog",{method:"POST",headers:KH,body:"{}"})).json();if(!dirty)draft=clone(CH.cfg);kmsg=["Katalog diperbarui",""]}catch{kmsg=["Gagal membaca katalog","bad"]}$("#kcatr").disabled=false;renderKelola()};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
-function setTab(t){document.body.dataset.tab=t;$("#v-pantau").hidden=t!=="pantau";$("#v-leaderboard").hidden=t!=="leaderboard";$("#v-kelola").hidden=t!=="kelola";$("#v-claude").hidden=t!=="claude";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});$("#drawer").classList.remove("open");try{history.replaceState(null,"","#"+t)}catch{}if(t==="kelola")loadChain();if(t==="claude")loadClaude();if(t!=="kelola")scheduleRender()}
+function setTab(t){document.body.dataset.tab=t;$("#v-pantau").hidden=t!=="pantau";$("#v-leaderboard").hidden=t!=="leaderboard";$("#v-kelola").hidden=t!=="kelola";$("#v-claude").hidden=t!=="claude";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});closeDrawer();try{history.replaceState(null,"","#"+t)}catch{}if(t==="kelola")loadChain();if(t==="claude")loadClaude();if(t!=="kelola")scheduleRender()}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 
 // =================== Leaderboard

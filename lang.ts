@@ -16,7 +16,9 @@ const PAIRS: [string, string][] = [
   // header filters
   ['>Hari ini<', '>Today<'], ['>7 hari<', '>7 days<'], ['>30 hari<', '>30 days<'], ['>Semua<', '>All<'],
   ['Semua workspace', 'All workspaces'], ['Semua model', 'All models'], ['Semua status', 'All statuses'],
-  ['placeholder="Cari task…"', 'placeholder="Search tasks…"'], ['title="Jeda pembaruan otomatis"', 'title="Pause live updates"'],
+  ['placeholder="Cari task…"', 'placeholder="Search tasks…"'],
+  ['placeholder="cari task, atau model:glm status:failed"', 'placeholder="search task, or model:glm status:failed"'],
+  ['title="Jeda pembaruan otomatis"', 'title="Pause live updates"'],
   // monitor
   ['>Pantau <span class="mut">token dan uptime worker<', '>Monitor <span class="mut">worker tokens and uptime<'],
   ['<h2>Sedang berjalan ', '<h2>Running now '], ['<h2>Per hari ', '<h2>Per day '], ['>Run</button>', '>Runs</button>'], ['data-m="tokens" class="on">Token<', 'data-m="tokens" class="on">Tokens<'],
@@ -63,9 +65,18 @@ const PAIRS: [string, string][] = [
   ['["Rata²/run"', '["Avg/run"'], ['["Token",o=>fn(o.tok),"tok","n"]', '["Tokens",o=>fn(o.tok),"tok","n"]'],
   ['["OK",o=>', '["OK",o=>'],
   ['["Selesai",r=>', '["Finished",r=>'], ['["Durasi",r=>', '["Duration",r=>'], ['["Token/mnt",r=>', '["Tokens/min",r=>'], ['["Token",r=>fn(r.tokens)', '["Tokens",r=>fn(r.tokens)'],
+  ['["Peran",r=>', '["Role",r=>'], ['["Slot",r=>', '["Slot",r=>'], ['["Thinking",r=>', '["Thinking",r=>'],
+  ['["Cache dibaca",r=>', '["Cache read",r=>'], ['["Berkas diubah",r=>', '["Files changed",r=>'],
   ['`${Math.min(S.limit,rows.length)} dari ${rows.length}`', '`${Math.min(S.limit,rows.length)} of ${rows.length}`'],
   ['"Diperbarui "', '"Updated "'],
   // drawer
+  ['<summary><b>Identitas</b></summary>', '<summary><b>Identity</b></summary>'],
+  ['<summary><b>Waktu</b></summary>', '<summary><b>Time</b></summary>'],
+  ['<summary><b>Token</b></summary>', '<summary><b>Tokens</b></summary>'],
+  ['"Salin ID run"', '"Copy run ID"'], ['"Salin Folder"', '"Copy Folder"'],
+  ['title="Salin ID run"', 'title="Copy run ID"'], ['aria-label="Salin ID run"', 'aria-label="Copy run ID"'],
+  ['title="Salin Folder"', 'title="Copy Folder"'], ['aria-label="Salin Folder"', 'aria-label="Copy Folder"'],
+  ['} token · ${r.fb||0} fallback</div>', '} tokens · ${r.fb||0} fallbacks</div>'],
   ['["Peran / slot"', '["Role / slot"'], ['["Mulai",', '["Started",'], ['["Selesai",live?"berjalan…"', '["Finished",live?"running…"'],
   ['["Durasi",fd(end-r.start)]', '["Duration",fd(end-r.start)]'], ['["Token total"', '["Total tokens"'], ['" (sementara)"', '" (so far)"'],
   ['["Token/menit"', '["Tokens/minute"'], ['["Cache dibaca"', '["Cache read"'], ['["Langkah"', '["Steps"'], ['["Aktivitas terakhir"', '["Last activity"'],
@@ -206,6 +217,18 @@ const PAIRS: [string, string][] = [
   ['<dd>Buka / tutup pintasan</dd>', '<dd>Toggle shortcuts panel</dd>'],
   ['<dd>Tutup panel / drawer / lepas fokus</dd>', '<dd>Close panel / drawer / blur input</dd>'],
   ['<dd>Lipat / buka kartu</dd>', '<dd>Collapse / expand card</dd>'],
+  // Step 2-6 additions
+  ['"bukan SUCCESS"', '"not SUCCESS"'],
+  ['"Run = semua run selesai pada rentang aktif · klik untuk saring bukan SUCCESS"', '"Runs = all finished runs in active range · click to filter non-SUCCESS"'],
+  ['"Sukses = SUCCESS / semua run · klik untuk saring SUCCESS"', '"Success = SUCCESS / all runs · click to filter SUCCESS"'],
+  ['aria-label="Preset kolom"', 'aria-label="Column preset"'],
+  ['>Ringkas</button>', '>Compact</button>'],
+  ['>Lengkap</button>', '>Full</button>'],
+  ['>CSV tersaring</button>', '>Filtered CSV</button>'],
+  ['aria-label="Unduh CSV tersaring"', 'aria-label="Download filtered CSV"'],
+  ['title="Unduh CSV run tersaring"', 'title="Download filtered runs CSV"'],
+  ['role:"Peran = peran worker pada rantai"', 'role:"Role = worker role in the chain"'],
+  ['slot:"Slot = slot worker yang mengerjakan task"', 'slot:"Slot = worker slot executing the task"'],
 ];
 const ORDERED = [...PAIRS].sort((a, b) => b[0].length - a[0].length);
 const swap = (s: string) => { for (const [a, b] of ORDERED) if (s.includes(a)) s = s.split(a).join(b); return s; };
