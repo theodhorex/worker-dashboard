@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync, existsSync, writeFileSync, renameSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { claudeStr } from "./claude";
+import { claudeStr, saveClaudeCache } from "./claude";
 import { limits, refreshLimits } from "./limits";
 import { wantsEn, translatePage, translateError } from "./lang";
 
@@ -113,10 +113,21 @@ function loadArchive(skip: Set<string>): Run[] {
 
 // Heavy part (ledger + archive + token breakdown) is recomputed only when its source files change.
 const mt = (p: string) => { try { const s = statSync(p); return `${s.mtimeMs}:${s.size}`; } catch { return "-"; } };
+// The archive tree is only history: re-stat it at most every 20 s, or right after the ledger changed (a finished run writes both).
+let lastLedgerMt = "", archStamp = "", archAt = 0;
 function fingerprint() {
-  let a = mt(ARCHIVE); try { for (const d of readdirSync(ARCHIVE)) a += mt(join(ARCHIVE, d)); } catch {}
-  return `${mt(LEDGER)}|${a}`;
+  const l = mt(LEDGER), now = Date.now();
+  if (l !== lastLedgerMt || now - archAt > 20_000) {
+    lastLedgerMt = l; archAt = now;
+    let a = mt(ARCHIVE); try { for (const d of readdirSync(ARCHIVE)) a += mt(join(ARCHIVE, d)); } catch {}
+    archStamp = a;
+  }
+  return `${l}|${archStamp}`;
 }
+// Parsing the ledger/archive/transcripts leaves a lot of short-lived garbage; give it back right away (at most every 5 s).
+let gcAt = 0;
+export const trim = () => { const n = Date.now(); if (n - gcAt > 5000) { gcAt = n; Bun.gc(true); } };
+let baseVer = 0;
 let cache: { fp: string; v: { runs: Run[]; live: any[]; quotas: { model: string; ts: number }[] } } | null = null;
 function base() {
   const fp = fingerprint();
@@ -126,6 +137,8 @@ function base() {
   const skip = new Set(runs.map((r) => `${r.project}|${r.task}|${r.model}|${day(r.end)}`));
   const all = [...runs, ...loadArchive(skip)].sort((a, b) => a.start - b.start);
   cache = { fp, v: { runs: all, live, quotas } };
+  baseVer++;
+  trim();
   return cache.v;
 }
 
@@ -184,10 +197,11 @@ function data() {
   const b = base();
   return { runs: b.runs, quotas: b.quotas, live: b.live.map(liveInfo), now: Date.now() / 1000 };
 }
+const baseNow = () => ({ ...base(), now: Date.now() / 1000 }); // no per-worker file stats (liveInfo)
 
 // detail for the drawer: chain log, report/archive note excerpt
 function detail(id: string) {
-  const r = data().runs.find((x: Run) => x.id === id) ?? data().live.find((x: any) => x.id === id);
+  const b = base(), r = b.runs.find((x: Run) => x.id === id) ?? b.live.find((x: any) => x.id === id);
   if (!r) return null;
   const res = r.workdir ? join(r.workdir, ".agy/results") : "";
   let note = "";
@@ -202,7 +216,7 @@ function detail(id: string) {
 }
 
 const csv = () => {
-  const rows = data().runs as Run[];
+  const rows = base().runs as Run[];
   const h = "start,end,project,task,model,role,status,tokens,input,output,thinking,cache_read,duration_s,fallbacks,files_changed";
   return [h, ...rows.map((r) => [new Date(r.start * 1000).toISOString(), new Date(r.end * 1000).toISOString(), r.project, r.task, r.model, r.role, r.status, r.tokens, r.usage?.in ?? "", r.usage?.out ?? "", r.usage?.think ?? "", r.usage?.cache ?? "", Math.round(r.end - r.start), r.fb, r.files].join(","))].join("\n");
 };
@@ -265,7 +279,7 @@ async function sh(cmd: string[], ms = 25_000): Promise<string> {
   try { return await new Response(p.stdout).text(); } finally { clearTimeout(t); }
 }
 function refreshCatalog(force = false): Promise<void> {
-  if (!force && catalog && Date.now() - catalog.at < 600_000) return Promise.resolve();
+  if (!force && catalog && Date.now() - catalog.at < 1_800_000) return Promise.resolve();
   return (catalogBusy ??= (async () => {
     const err: string[] = []; let agy: Catalog["agy"] = [], oc: string[] = [];
     try { agy = (await sh([`${HOME}/.local/bin/agy`, "models"])).split("\n").filter((l) => l.includes("\t")).map((l) => { const [id, label] = l.split("\t"); return { id: id.trim(), label: (label ?? "").trim() }; }); } catch {}
@@ -281,7 +295,7 @@ function refreshCatalog(force = false): Promise<void> {
 const isAgyModel = (id: string) => /^(gemini|claude|gpt-oss)/.test(id);
 const agyGroup = (id: string) => (/^gemini-4-argon/.test(id) ? "Gemini 4 Argon" : /^gemini/.test(id) ? "Gemini Models" : "Claude and GPT models");
 function ocLimit(): { limited: boolean; since: number | null; lastOk: number | null; tokToday: number; tok7: number; tokens: number } {
-  const v = data(), now = Date.now() / 1000;
+  const v = base(), now = Date.now() / 1000;
   const mine = (v.runs as Run[]).filter((r) => !isAgyModel(r.model)), tot = (f: (r: Run) => boolean) => mine.filter(f).reduce((a, r) => a + r.tokens, 0);
   const qAt = Math.max(0, ...(v.quotas as any[]).filter((q) => !isAgyModel(q.model)).map((q) => q.ts));
   const ok = Math.max(0, ...(v.runs as Run[]).filter((r) => r.status === "SUCCESS" && !isAgyModel(r.model)).map((r) => r.end));
@@ -295,7 +309,7 @@ function agyExhausted(id: string): number | null {
 const limitsStr = () => JSON.stringify({ ...limits(), oc: ocLimit() });
 
 function chainView() {
-  const { cfg, rev } = readChain(), v = data(), now = v.now as number;
+  const { cfg, rev } = readChain(), v = baseNow(), now = v.now as number;
   const cat = catalog, rs = v.runs as Run[];
   const kindOf = (id: string): "oc" | "agy" => (cat?.oc.includes(id) ? "oc" : cat?.agy.some((m) => m.id === id) ? "agy" : /-free$/.test(id) ? "oc" : "agy");
   const links = new Set<string>(Object.values<any[]>(cfg.roles).flat().map((x) => x.link));
@@ -304,11 +318,15 @@ function chainView() {
   for (const r of rs) links.add(`${kindOf(r.model)}:${r.model}`);
   const sonnetUntil = Number(read(SONNET_STATE).trim()) || 0, day7 = now - 7 * 86400, today = day(now), oc = ocLimit();
   const models: Record<string, any> = {};
+  const byModel = new Map<string, Run[]>(), liveBy = new Map<string, number>(), quotaBy = new Map<string, number>();
+  for (const r of rs) { const a = byModel.get(r.model); if (a) a.push(r); else byModel.set(r.model, [r]); }
+  for (const l of v.live as any[]) liveBy.set(l.model, (liveBy.get(l.model) ?? 0) + 1);
+  for (const q of v.quotas as any[]) quotaBy.set(q.model, Math.max(quotaBy.get(q.model) ?? 0, q.ts));
   for (const link of links) {
     const [kind, ...rest] = link.split(":"), id = rest.join(":") || link;
-    const mine = rs.filter((r) => r.model === id);
+    const mine = byModel.get(id) ?? [];
     const ok = mine.filter((r) => r.status === "SUCCESS");
-    const qAt = Math.max(0, ...(v.quotas as any[]).filter((q) => q.model === id).map((q) => q.ts));
+    const qAt = quotaBy.get(id) ?? 0;
     const agyReset = isAgyModel(id) ? agyExhausted(id) : null;
     const until = id === "claude-sonnet-5-5-high" && sonnetUntil > now ? sonnetUntil : agyReset ?? 0;
     const lastOk = Math.max(0, ...ok.map((r) => r.end));
@@ -321,7 +339,7 @@ function chainView() {
     models[link] = {
       link, kind, id, label: cat?.agy.find((m) => m.id === id)?.label ?? "", inCatalog: inCat ?? false,
       state: known && !inCat ? "missing" : quota ? "quota" : lastOk && now - lastOk < 7 * 86400 ? "ok" : "ready",
-      busy: (v.live as any[]).filter((l) => l.model === id).length, quotaAt: (ocHit ? oc.since : qAt) || null, until: until || null, lastOk: lastOk || null,
+      busy: liveBy.get(id) ?? 0, quotaAt: (ocHit ? oc.since : qAt) || null, until: until || null, lastOk: lastOk || null,
       runs: mine.length, okRuns: ok.length, tokens: mine.reduce((a, r) => a + r.tokens, 0), work: mine.reduce((a, r) => a + (r.end - r.start), 0),
       tok7: mine.filter((r) => r.end >= day7).reduce((a, r) => a + r.tokens, 0), tokToday: mine.filter((r) => day(r.end) === today).reduce((a, r) => a + r.tokens, 0),
       last: Math.max(0, ...mine.map((r) => r.end)) || null, roles: used,
@@ -341,20 +359,16 @@ function guard(req: Request, host: string): string | null {
   if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return "harus JSON";
   return null;
 }
-void refreshCatalog();
 
 // Idle shutdown: no page request for IDLE_MIN minutes AND no worker running -> exit 0.
 // The systemd path unit (worker-dashboard.path) starts us again when worker.sh writes to the ledger.
 const IDLE_MS = Number(process.env.IDLE_MIN ?? 10) * 60_000;
 let lastActive = Date.now();
-setInterval(() => {
-  if (data().live.length > 0) { lastActive = Date.now(); return; } // a running worker keeps us up AND restarts the countdown
-  if (Date.now() - lastActive < IDLE_MS) return;
-  console.log("idle, shutting down");
-  process.exit(0);
-}, 10_000);
 
-// Realtime: Server-Sent Events. Every second we rebuild the (cheap, cached) snapshot and push only what changed.
+// Realtime: Server-Sent Events, driven by ONE adaptive timer instead of fixed intervals:
+//   client attached + worker running -> 1 s,  client attached only -> 2 s,  nobody watching -> idle check only (<= 30 s).
+// Each tick is cheap: base() is cached until the ledger / archive stamp changes, and every payload is rebuilt only when
+// the inputs it depends on changed (version counters + file stamps), never "just in case".
 // A page with an open stream counts as "open" for the idle shutdown; the page closes its stream when the tab is hidden.
 type Ctl = ReadableStreamDefaultController<Uint8Array>;
 const clients = new Set<Ctl>(), enc = new TextEncoder();
@@ -362,24 +376,55 @@ const sse = (ev: string, d: string) => enc.encode(`event: ${ev}\ndata: ${d}\n\n`
 const runsStr = () => { const { runs, quotas } = base(); return JSON.stringify({ runs, quotas }); }; // changes only when runs finish
 const liveStr = () => JSON.stringify(data().live); // small; changes as live workers progress
 const chainStr = () => { const { now, ...c } = chainView() as any; return JSON.stringify(c); };
-let lastRuns = "", lastLive = "", lastChain = "", lastClaude = "", lastLimits = "";
+const chainKey = () => `${baseVer}|${mt(CHAIN)}|${catalog?.at ?? 0}|${limits().at}|${mt(SONNET_STATE)}|${Math.floor(Date.now() / 600_000)}`;
+let lastRuns = "", lastLive = "[]", lastChain = "", lastClaude = "", lastLimits = "", seenVer = -1, seenChainKey = "", seenLimKey = "", seenQuotas = -1, pingAt = 0;
 function push(b: Uint8Array) { for (const c of clients) { try { c.enqueue(b); } catch { clients.delete(c); } } }
-setInterval(() => {
-  if (!clients.size) return;
+// With nobody watching, all we need to know is "is a worker running?": parse only the small ledger, and only when it changed.
+let liveStamp = "", liveN = 0;
+function lightLive(): number {
+  const l = mt(LEDGER);
+  if (l !== liveStamp) { liveStamp = l; liveN = loadLedger().live.length; }
+  return liveN;
+}
+function tick() {
+  if (!clients.size) {
+    if (lightLive() > 0) lastActive = Date.now();
+    if (Date.now() - lastActive >= IDLE_MS) { console.log("idle, shutting down"); saveClaudeCache(true); process.exit(0); }
+    return;
+  }
+  const b = base(); // cached; re-parses the ledger / archive only when their stamps changed
   lastActive = Date.now();
-  const r = runsStr(); if (r !== lastRuns) { lastRuns = r; push(sse("runs", r)); }
-  const l = liveStr(); if (l !== lastLive) { lastLive = l; push(sse("live", l)); }
-  const c = chainStr(); if (c !== lastChain) { lastChain = c; push(sse("chain", c)); }
-  const k = claudeStr(); if (k !== lastClaude) { lastClaude = k; push(sse("claude", k)); }
-  void refreshLimits(); // self-throttled (every 2 min), only while a page is open
-  const q = limitsStr(); if (q !== lastLimits) { lastLimits = q; push(sse("limits", q)); }
-}, 1000);
-setInterval(() => push(enc.encode(": ping\n\n")), 10_000);
+  if (baseVer !== seenVer) {
+    seenVer = baseVer;
+    const r = runsStr(); if (r !== lastRuns) { lastRuns = r; push(sse("runs", r)); }
+    if (b.quotas.length > seenQuotas && seenQuotas >= 0) void refreshLimits(true); // a worker just hit a quota: look at the real numbers
+    seenQuotas = b.quotas.length;
+  }
+  if (b.live.length || lastLive !== "[]") { const l = liveStr(); if (l !== lastLive) { lastLive = l; push(sse("live", l)); } }
+  const ck = chainKey(); if (ck !== seenChainKey) { seenChainKey = ck; const c = chainStr(); if (c !== lastChain) { lastChain = c; push(sse("chain", c)); } }
+  const k = claudeStr(); if (k !== lastClaude) { lastClaude = k; push(sse("claude", k)); trim(); }
+  const lk = `${baseVer}|${limits().at}`; if (lk !== seenLimKey) { seenLimKey = lk; const q = limitsStr(); if (q !== lastLimits) { lastLimits = q; push(sse("limits", q)); } }
+  if (Date.now() - pingAt > 10_000) { pingAt = Date.now(); push(enc.encode(": ping\n\n")); }
+}
+let timer: ReturnType<typeof setTimeout> | undefined;
+function schedule() {
+  clearTimeout(timer);
+  const d = clients.size ? (base().live.length ? 1000 : 2000) : Math.min(30_000, Math.max(1000, IDLE_MS / 4));
+  timer = setTimeout(() => { try { tick(); } catch (e) { console.error(e); } schedule(); }, d);
+}
+schedule();
 function stream(): Response {
   let ctl: Ctl;
   const body = new ReadableStream<Uint8Array>({
-    start(c) { ctl = c; clients.add(c); lastRuns = runsStr(); lastLive = liveStr(); lastChain = chainStr(); lastClaude = claudeStr(); lastLimits = limitsStr(); void refreshLimits(); c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); c.enqueue(sse("claude", lastClaude)); c.enqueue(sse("limits", lastLimits)); },
-    cancel() { clients.delete(ctl); },
+    start(c) {
+      ctl = c; clients.add(c);
+      void refreshCatalog(); void refreshLimits(); // both are cached/throttled; they only run when stale
+      const b = base(); seenVer = baseVer; seenQuotas = b.quotas.length;
+      lastRuns = runsStr(); lastLive = liveStr(); seenChainKey = chainKey(); lastChain = chainStr(); lastClaude = claudeStr(); seenLimKey = `${baseVer}|${limits().at}`; lastLimits = limitsStr();
+      c.enqueue(enc.encode("retry: 2000\n\n")); c.enqueue(sse("runs", lastRuns)); c.enqueue(sse("live", lastLive)); c.enqueue(sse("chain", lastChain)); c.enqueue(sse("claude", lastClaude)); c.enqueue(sse("limits", lastLimits));
+      schedule();
+    },
+    cancel() { clients.delete(ctl); schedule(); },
   });
   return new Response(body, { headers: { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" } });
 }
@@ -394,7 +439,7 @@ Bun.serve({
     const bad = guard(req, u.host);
     if (bad) return new Response(JSON.stringify({ error: T(bad) }), { status: 403, headers: { "content-type": "application/json" } });
     if (u.pathname === "/api/stream" && req.method === "GET") return stream();
-    if (u.pathname === "/api/chain" && req.method === "GET") return json(chainView());
+    if (u.pathname === "/api/chain" && req.method === "GET") { await refreshCatalog(); return json(chainView()); }
     if (u.pathname === "/api/chain" && req.method === "PUT") {
       let b: any; try { b = await req.json(); } catch { return json({ error: T("JSON rusak") }); }
       const err = validateChain(b); if (err) return new Response(JSON.stringify({ error: T(err) }), { status: 400, headers: { "content-type": "application/json" } });
